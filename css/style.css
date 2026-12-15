@@ -936,7 +936,7 @@ html[data-motion="gentle"] .toast, html[data-motion="gentle"] .toast.show { tran
   border-radius: 999px;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease, transform 0.16s var(--ease-spring);
-}
+} /* change to uiv one */
 .view-btn:hover { background: var(--glass-bg-hover); color: var(--text-primary); }
 .view-btn:active { transform: scale(0.94); }
 #btnOptimise.active { color: var(--ok); border-color: rgba(106, 208, 192, 0.3); background: rgba(106, 208, 192, 0.1); }
