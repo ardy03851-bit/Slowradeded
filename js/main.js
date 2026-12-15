@@ -87,7 +87,7 @@ $('btnExpandCmd').addEventListener('click', () => $('cmdDrawer').classList.toggl
 
 $('dockIO').addEventListener('click', () => openModal('ioModal'));
 $('dockModel').addEventListener('click', () => openModal('modelModal'));
-$('dockStudio').addEventListener('click', () => openStudio());
+$('dockStudio').addEventListener('click', (e) => { e.preventDefault(); openStudio(); });
 $('btnOpenStudio').addEventListener('click', () => openStudio());
 $('dockSpec').addEventListener('click', () => { $('specPreview').value = AI_SPEC.text; openModal('specModal'); });
 $('btnGraphics').addEventListener('click', () => openModal('graphicsModal'));

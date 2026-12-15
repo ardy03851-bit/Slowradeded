@@ -42,28 +42,40 @@ function prepare() {
   return preparing;
 }
 
-/** Open the Studio editor in its own window, carrying the current bench model across. */
+/** Open the Studio editor, carrying the current bench model across. */
 export async function openStudio() {
+  const url = new URL('studio.html', window.location.href).href;
   let win = null;
   try {
-    win = window.open('studio.html', 'bench-studio');
+    win = window.open(url, 'bench-studio');
   } catch {
     win = null;
   }
-  if (!win) {
-    showToast('Allow pop-ups for this site to open Studio');
+  if (win) {
+    try { win.focus(); } catch { /* the browser may hand focus straight to the new window */ }
+    showToast('Opening Studio…');
+    try {
+      const payload = await prepare();
+      if (payload) {
+        try { localStorage.setItem(HANDOFF_KEY, JSON.stringify(payload)); } catch { /* too large, the message carries it */ }
+      }
+    } catch (err) {
+      console.warn('Could not prepare the Studio hand-off', err);
+      showToast(err.message || 'Could not prepare the model for Studio');
+    }
     return;
   }
-  showToast('Opening Studio…');
+  // Pop-ups are blocked in some installed-app and private windows. Open Studio here instead.
+  showToast('Opening Studio in this tab…');
   try {
     const payload = await prepare();
     if (payload) {
-      try { localStorage.setItem(HANDOFF_KEY, JSON.stringify(payload)); } catch { /* too large, the message carries it */ }
+      try { localStorage.setItem(HANDOFF_KEY, JSON.stringify(payload)); } catch { /* the editor still opens */ }
     }
   } catch (err) {
     console.warn('Could not prepare the Studio hand-off', err);
-    showToast(err.message || 'Could not prepare the model for Studio');
   }
+  window.location.href = url;
 }
 
 async function ingest(base64, name) {
