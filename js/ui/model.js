@@ -1,6 +1,7 @@
 // Model panel: whole-model resize plus the optimisation controls.
 import { modelRoot } from '../engine/scene-graph.js';
-import { modelSize, resizeModel, resetModelScale, formatSize } from '../engine/resize.js';
+import { modelSize, resizeModel, resizeModelUniform, resetModelScale, formatSize } from '../engine/resize.js';
+import { setResizeHandles, resizeHandlesOn } from './resize-gizmo.js';
 import { optimiseState, setOptimise } from '../engine/optimise.js';
 import { refreshAll } from '../scene-ops.js';
 import { requestRender } from '../render/stage.js';
@@ -75,6 +76,40 @@ export function initModelPanel() {
       }
     });
   }
+
+  // Quick sizes and scale chips: one tap for the common cases.
+  for (const btn of document.querySelectorAll('[data-model-size]')) {
+    btn.addEventListener('click', () => {
+      const res = resizeModelUniform(Number(btn.dataset.modelSize), modelRoot);
+      if (!res) { showToast('Nothing to resize — the scene is empty'); return; }
+      refreshAll();
+      requestRender();
+      syncModelPanel();
+      showToast(`Model fitted to ${formatSize(res.after)}`);
+    });
+  }
+  for (const btn of document.querySelectorAll('[data-model-scale]')) {
+    btn.addEventListener('click', () => {
+      const cur = modelSize(modelRoot);
+      if (!cur.x) { showToast('Nothing to resize — the scene is empty'); return; }
+      const k = Number(btn.dataset.modelScale);
+      const res = resizeModel({ x: cur.x * k, y: cur.y * k, z: cur.z * k }, modelRoot);
+      if (!res) { showToast('That size is not valid'); return; }
+      refreshAll();
+      requestRender();
+      syncModelPanel();
+      showToast(`Model is now ${formatSize(res.after)}`);
+    });
+  }
+
+  const handlesSwitch = $('resizeHandlesSwitch');
+  handlesSwitch.checked = resizeHandlesOn();
+  handlesSwitch.addEventListener('change', (e) => {
+    const on = setResizeHandles(e.target.checked);
+    showToast(on ? 'Resize handles on — drag the dotted arrows in the viewport' : 'Resize handles hidden');
+  });
+  document.addEventListener('model-resized', syncModelPanel);
+  document.addEventListener('model-size-note', (e) => showToast(e.detail.text));
 
   $('autoOptimiseSwitch').addEventListener('change', (e) => {
     const on = setOptimise(e.target.checked);

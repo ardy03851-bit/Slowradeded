@@ -19,8 +19,8 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - `js/boot.js`, `js/main.js`: entry point and UI wiring
 - `js/render/stage.js`: renderer, lights, grid, bloom, cinematic grade pass, on-demand render loop, nine scenes
 - `js/render/quality.js`: graphics presets (Performance, Balanced, Quality, Studio, Ultra) and fine controls, saved per device
-- `js/engine/`: geometry, materials, scene graph, CSG, script API, extra tools, mesh sculpting (`sculpt.js`), automatic repairs (`autofix.js`), automatic optimisation (`optimise.js`), whole-model resize (`resize.js`)
-- `js/ui/`: icons, hierarchy tree, inspector, import/export, toasts, actions
+- `js/engine/`: geometry, materials, scene graph, CSG, script API, extra tools, mesh sculpting (`sculpt.js`), automatic repairs (`autofix.js`), automatic optimisation (`optimise.js`), whole-model resize (`resize.js`), saved imports (`import-store.js`)
+- `js/ui/`: icons, hierarchy tree, inspector, import/export, toasts, actions, the Model panel (`model.js`) and the viewport resize handles (`resize-gizmo.js`)
 - `js/data/`: demo presets and the AI spec loader
 - `assets/`: favicons, manifest icons, `ai-3d-modeling-spec.txt`
 - `tests/`: geometry, CSG, API, tools, presets (runs every demo) and structure checks
@@ -37,9 +37,11 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - Detailing: `vents`, `rivets`, `cutHole`, `slice`
 - Self-check: `check()` runs after every script and warns about floating, sunken or duplicated parts and neon overuse; `outline()` prints the model tree
 - Layout and inspection helpers: stack, distribute, scaleTo, centerAt, find, measure, volume, info, gradient, palette, snap
-- Whole-model resize (Model panel): type an exact width, height or depth, or keep proportions locked and change one axis; every part scales together and keeps its materials, UVs and relative placement. Reset scale returns to the authored size
+- Whole-model resize (Model panel): type an exact width, height or depth, or keep proportions locked and change one axis; every part scales together and keeps its materials, UVs and relative placement. Snap chips jump to 1 m, 2 m or 5 m or halve and double the model, and Reset scale returns to the authored size
+- Drag handles in the viewport: dotted arrows sit just outside the model on each axis and the dot grip at the corner scales the whole model uniformly, all drawn in the bench's own style rather than a stock gizmo. Drags update the Model panel live and switch off from the Model panel when you want a clear view
 - Duplicate (Ctrl/Cmd+D), mirror, ground, frame (F), wireframe (W), delete
 - Import of GLB, GLTF, FBX, OBJ, STL, PLY, DAE, 3MF and JSON project or script files, by picker or drag and drop; textured and skinned assets keep their materials. Drop textures along with the model (OBJ + MTL + images, glTF + BIN + images, FBX + images) and they are matched by file name, decoded as sRGB where they carry colour, and filtered with the GPU's maximum anisotropy so they stay sharp. Export to GLB, GLTF, OBJ, STL, PLY, a project bundle, the script or a PNG (negative cutters are not exported)
+- Imported models are saved on the device as self-contained GLBs (`bench.imports.v1`), so they come back after a reload or a script rebuild with the same materials, textures and transforms. Deleting one from the scene forgets its saved copy, Clear scene forgets them all, and a project bundle carries them along
 - Hierarchy with kind and material icons, collapsible groups, per-part visibility toggles and a filter
 - Animations keep working with iOS Reduce Motion on; a top-bar toggle switches to gentle motion (fades only). Tuned for iPad (44 px touch targets, 16 px inputs)
 - Mesh sculpting for AIs: brushes (grab, inflate, pinch, flatten, smooth, noise), deformers (twist, bend, taper, wave, shear, spherify, displace, thicken, subdivide), creators (blob, surface, heightfield, mesh, sdf, metaballs), chainable on any part

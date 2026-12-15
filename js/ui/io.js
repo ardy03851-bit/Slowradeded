@@ -15,6 +15,7 @@ import { clearScene, refreshAll } from '../scene-ops.js';
 import { runScript } from '../runner.js';
 import { showToast, downloadBlob } from './toast.js';
 import { autoOptimise } from '../engine/optimise.js';
+import { addImport, listImports, replaceImports, toBase64, fromBase64 } from '../engine/import-store.js';
 import { AI_SPEC } from '../data/spec.js';
 
 const $ = (id) => document.getElementById(id);
@@ -55,7 +56,7 @@ export function initIO() {
     }, { binary: true });
   }));
   bind('expJSON', () => {
-    const bundle = { version: 1, env: view.env, script: $('codeEditor').value, scene: modelRoot.toJSON() };
+    const bundle = { version: 1, env: view.env, script: $('codeEditor').value, scene: modelRoot.toJSON(), imports: listImports() };
     downloadBlob(new Blob([JSON.stringify(bundle)], { type: 'application/json' }), 'project-bundle.json');
   });
   bind('expJS', () => downloadBlob(new Blob([$('codeEditor').value], { type: 'text/javascript' }), 'model-script.js'));
@@ -158,6 +159,7 @@ async function importOne(file, aux, manager) {
         await runScript(data.script);
       } else if (data.scene) {
         clearScene();
+        if (data.imports) replaceImports(data.imports);
         const loaded = new THREE.ObjectLoader().parse(data.scene);
         while (loaded.children.length) {
           const ch = loaded.children[0];
@@ -166,6 +168,7 @@ async function importOne(file, aux, manager) {
         }
         refreshAll();
         frameObject(modelRoot);
+        await restoreImports({ announce: false });
       } else {
         throw new Error('JSON has neither a script nor a scene');
       }
@@ -240,7 +243,99 @@ function tuneTextures(material) {
   material.needsUpdate = true;
 }
 
-export function normalizeImportedObject(obj, filename) {
+/**
+ * Serialise one import to a GLB and keep it on the device, so a reload or a script rebuild can put
+ * it back. Runs in the background: the model is already in the scene while this happens.
+ */
+/** Wait for any still-decoding textures, then write the object out as a self-contained GLB. */
+async function exportGlb(obj) {
+  const wait = async () => {
+    const pending = [];
+    obj.traverse(o => {
+      if (!o.isMesh) return;
+      for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
+        if (!m) continue;
+        for (const key of Object.keys(m)) {
+          const tex = m[key];
+          const img = tex && tex.isTexture ? tex.image : null;
+          if (img && img.complete === false && img.addEventListener) {
+            pending.push(new Promise(res => { img.addEventListener('load', res, { once: true }); img.addEventListener('error', res, { once: true }); }));
+          }
+        }
+      }
+    });
+    if (pending.length) await Promise.race([Promise.all(pending), new Promise(r => setTimeout(r, 2500))]);
+  };
+  const write = () => new Promise((ok, bad) => new GLTFExporter().parse(obj, ok, bad, { binary: true, includeCustomExtensions: false }));
+  await wait();
+  try {
+    return await write();
+  } catch (err) {
+    await new Promise(r => setTimeout(r, 400));
+    return write();
+  }
+}
+
+async function persistImport(obj, filename) {
+  const id = `imp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  obj.userData.importId = id;
+  try {
+    // Texture images can still be decoding when the import lands, and the exporter needs them
+    // ready. Give them a moment, then retry once more before giving up.
+    const glb = await exportGlb(obj);
+    const bytes = new Uint8Array(glb);
+    const record = addImport({ id, name: filename, glb: toBase64(bytes), size: bytes.byteLength });
+    if (!record) {
+      showToast(`Imported ${filename} — too large to save on this device. Export it as GLB to keep it.`);
+    }
+  } catch (err) {
+    console.warn('Could not save the import', err);
+    showToast(`Imported ${filename}, but it could not be saved for next time`);
+  }
+}
+
+/**
+ * Put every saved import back into the scene. Skips ones already present, so it is safe to call
+ * after a rebuild or on startup.
+ */
+let restoreQueue = Promise.resolve();
+
+export function restoreImports(opts = {}) {
+  // Startup and a script rebuild can both ask for this; queue them so a second pass sees the
+  // first pass's models instead of adding the same import twice.
+  restoreQueue = restoreQueue.then(() => runRestore(opts)).catch((err) => {
+    console.warn('Could not restore saved imports', err);
+    return 0;
+  });
+  return restoreQueue;
+}
+
+async function runRestore({ announce = true } = {}) {
+  const records = listImports();
+  if (!records.length) return 0;
+  const present = new Set();
+  modelRoot.traverse((node) => { if (node.userData?.importId) present.add(node.userData.importId); });
+  let restored = 0;
+  for (const record of records) {
+    if (present.has(record.id)) continue;
+    try {
+      const buffer = fromBase64(record.glb).buffer;
+      const gltf = await new Promise((ok, bad) => new GLTFLoader().parse(buffer, '', ok, bad));
+      normalizeImportedObject(gltf.scene, record.name, { quiet: true, importId: record.id });
+      restored++;
+    } catch (err) {
+      console.warn('Could not restore the import', record.name, err);
+    }
+  }
+  if (restored) {
+    refreshAll();
+    if (announce) showToast(`Restored ${restored} imported model${restored === 1 ? '' : 's'}`);
+  }
+  return restored;
+}
+
+export function normalizeImportedObject(obj, filename, opts = {}) {
+  const { quiet = false, importId = null } = opts;
   obj.name = obj.name || filename.replace(/\.[^.]+$/, '');
   obj.traverse(ch => {
     if (ch.isMesh) {
@@ -262,14 +357,19 @@ export function normalizeImportedObject(obj, filename) {
       ch.castShadow = true;
       ch.receiveShadow = true;
       ch.userData = { ...ch.userData, id: nextId(), kind: 'Imported', isNegative: false, isCSG: false };
+      if (importId) ch.userData.importId = importId;
     } else {
       ch.userData = { ...ch.userData, id: nextId(), kind: 'Group' };
     }
     new NodeHandle(ch);
   });
+  if (importId) obj.userData.importId = importId;
   modelRoot.add(obj);
   autoOptimise(modelRoot);
   refreshAll();
-  frameObject(obj);
-  showToast(`Imported ${filename}`);
+  if (!quiet) {
+    frameObject(obj);
+    showToast(`Imported ${filename}`);
+    persistImport(obj, filename);
+  }
 }

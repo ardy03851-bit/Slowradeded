@@ -77,6 +77,8 @@ export async function runScript(code, { append = false } = {}) {
     // Automatic optimisation: weld duplicate vertices so the model renders identically with less GPU work.
     const opt = autoOptimise(modelRoot);
     if (opt) { const line = optimiseSummary(opt); if (line) appendConsole(line, 'info'); }
+    // A rebuild cleared the scene; the app puts saved imports back after this event.
+    if (!append) document.dispatchEvent(new CustomEvent('script-built'));
     statusDot.className = 'stat-dot';
     appendConsole(`Executed cleanly in ${(performance.now() - t0).toFixed(1)} ms.`, 'ok');
     // Self-check: surface the mistakes that make generated models look broken.

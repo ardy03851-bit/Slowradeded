@@ -14,12 +14,14 @@ import { runScript, appendConsole } from './runner.js';
 import { hydrateIcons, icon } from './ui/icons.js';
 import { renderTree } from './ui/tree.js';
 import { renderInspector } from './ui/inspector.js';
-import { initIO, importFiles } from './ui/io.js';
+import { initIO, importFiles, restoreImports } from './ui/io.js';
+import { clearImports } from './engine/import-store.js';
 import { showToast } from './ui/toast.js';
 import { actions, addShape, SHAPE_MENU } from './ui/actions.js';
 import { computeWorldBounds } from './engine/scene-graph.js';
 import { loadOptimise, optimiseModel, optimiseReport } from './engine/optimise.js';
 import { initModelPanel, syncModelPanel } from './ui/model.js';
+import { initResizeHandles } from './ui/resize-gizmo.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'bench.script.v1';
@@ -185,7 +187,14 @@ presetSelect.addEventListener('change', () => {
 });
 $('btnRun').addEventListener('click', () => runScript(codeEditor.value));
 $('btnAppendRun').addEventListener('click', () => runScript(codeEditor.value, { append: true }));
-$('btnClearScene').addEventListener('click', () => { clearScene(); appendConsole('Scene cleared.', 'info'); });
+$('btnClearScene').addEventListener('click', () => {
+  clearScene();
+  clearImports();
+  appendConsole('Scene cleared, saved imports forgotten.', 'info');
+  showToast('Scene cleared — imported models removed from the saved scene too');
+});
+// A rebuild starts from the script, so put the saved imports back afterwards.
+document.addEventListener('script-built', () => { restoreImports({ announce: false }); });
 codeEditor.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
   const v = codeEditor.value;
@@ -328,6 +337,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 initIO();
+initResizeHandles();
 initModelPanel();
 startLoop();
 renderTree();
@@ -345,6 +355,7 @@ try { initial = localStorage.getItem(STORE_KEY) || initial; } catch { /* ignore 
 codeEditor.value = initial;
 await runScript(initial);
 if (initial !== PRESETS.aegis) showToast('Restored your last script');
+await restoreImports();
 
 // Expose for debugging in the console.
 window.bench = { scene, modelRoot, refreshAll, importFiles };

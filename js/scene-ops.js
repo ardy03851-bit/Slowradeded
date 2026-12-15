@@ -3,6 +3,7 @@ import { resetPrefabs } from './engine/script-api.js';
 import { userLightsRoot, selectionBox, fitShadowFrustum, updateSelectionHelper, requestRender } from './render/stage.js';
 import { state, notify } from './state.js';
 import { createHistory } from './history.js';
+import { removeImport } from './engine/import-store.js';
 
 /** Undo/redo for hand edits; a script run resets it. */
 export const history = createHistory(modelRoot, {
@@ -35,9 +36,19 @@ export function clearScene() {
   refreshAll();
 }
 
+/** Forget the saved copy of any import that is being deleted, so it does not come back on reload. */
+export function forgetSavedImports(nodes) {
+  for (const node of nodes) {
+    if (!node) continue;
+    if (node.userData?.importId) removeImport(node.userData.importId);
+    node.traverse?.(ch => { if (ch !== node && ch.userData?.importId) removeImport(ch.userData.importId); });
+  }
+}
+
 /** Remove (and dispose) a node from the scene. */
 export function deleteNodes(nodes) {
   history.push();
+  forgetSavedImports(nodes);
   for (const o of nodes) o.parent?.remove(o); // disposed later by the history once it can no longer be undone
   state.selected = [];
   refreshAll();

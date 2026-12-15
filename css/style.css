@@ -1602,3 +1602,293 @@ html[data-motion="gentle"] .dot-matrix-toggle__input:checked ~ .dot-matrix-toggl
   .switch-row { flex-direction: column; align-items: flex-start; gap: 12px; }
   .dot-matrix-toggle { font-size: 11px; }
 }
+
+/* ---------- Model panel polish ---------- */
+.model-card {
+  margin: 4px 0 14px;
+  padding: 12px 13px 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.22);
+}
+.model-card .model-size-now { margin-top: 0; }
+.size-quick {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 12px;
+}
+.size-quick-label {
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+.size-quick-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--glass-border);
+  margin: 0 3px;
+}
+.chip {
+  appearance: none;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1;
+  padding: 7px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out), background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.chip:hover {
+  color: var(--text-primary);
+  border-color: rgba(143, 176, 220, 0.45);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+.chip:active { transform: translateY(0) scale(0.97); }
+html[data-motion="gentle"] .chip:hover { transform: none; }
+
+/* Keep-proportions checkbox drawn in the same dot language as the switches. */
+.model-card .check-row input[type="checkbox"] {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.03);
+  display: grid;
+  place-content: center;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.model-card .check-row input[type="checkbox"]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: scale(0);
+  transition: transform 0.18s var(--ease-out);
+}
+.model-card .check-row input[type="checkbox"]:hover { border-color: rgba(143, 176, 220, 0.45); }
+.model-card .check-row input[type="checkbox"]:checked {
+  border-color: rgba(143, 176, 220, 0.55);
+  background: var(--accent-soft);
+}
+.model-card .check-row input[type="checkbox"]:checked::after { transform: scale(1); }
+html[data-motion="gentle"] .model-card .check-row input[type="checkbox"]::after { transition: none; }
+
+/* Animated dot motif on section headings: a small nod to the dot-matrix switch. */
+.gfx-h {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.gfx-h::before {
+  content: "";
+  width: 14px;
+  height: 5px;
+  flex-shrink: 0;
+  background-image: radial-gradient(circle, currentColor 1.3px, transparent 1.5px);
+  background-size: 5px 5px;
+  background-repeat: repeat-x;
+  opacity: 0.45;
+  animation: dot-head 3.2s ease-in-out infinite;
+}
+@keyframes dot-head {
+  0%, 100% { opacity: 0.32; }
+  50% { opacity: 0.62; }
+}
+html[data-motion="gentle"] .gfx-h::before { animation: none; opacity: 0.45; }
+
+/* Dock buttons get a tiny dot strip that wakes up on hover. */
+.dock .btn { position: relative; }
+.dock .btn::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 20px;
+  height: 3px;
+  margin-left: -10px;
+  border-radius: 2px;
+  background-image: radial-gradient(circle, var(--accent) 1.1px, transparent 1.3px);
+  background-size: 5px 3px;
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 0.2s ease, transform 0.3s var(--dmt-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: none;
+}
+.dock .btn:hover::after,
+.dock .btn.active::after { opacity: 0.75; transform: scaleX(1); }
+html[data-motion="gentle"] .dock .btn::after { transition: opacity 0.2s ease; transform: none; }
+html[data-motion="gentle"] .dock .btn:hover::after,
+html[data-motion="gentle"] .dock .btn.active::after { opacity: 0.6; }
+@media (max-width: 560px) {
+  .dock .btn::after { display: none; }
+}
+
+/* ---------- Viewport resize handles ---------- */
+.resize-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  display: none;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+.resize-layer.on { display: block; opacity: 1; }
+.resize-layer.empty { display: none; }
+.resize-layer.dragging .rz-tag { opacity: 1; }
+
+.rz-uniform {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: radial-gradient(circle at 38% 30%, #ffffff 0%, #f4f4ef 66%, #e6e6e0 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(20, 20, 22, 0.1),
+    0 6px 16px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+  cursor: nwse-resize;
+  touch-action: none;
+  transition: transform 0.2s var(--dmt-ease, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow 0.2s ease;
+}
+.rz-uniform:hover {
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(20, 20, 22, 0.1),
+    0 8px 22px rgba(0, 0, 0, 0.6),
+    0 0 0 3px rgba(143, 176, 220, 0.35);
+}
+.rz-uniform .rz-grip {
+  display: grid;
+  grid-template-columns: repeat(3, 5px);
+  grid-template-rows: repeat(3, 5px);
+  gap: 3px;
+}
+.rz-pip {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(20, 20, 22, 0.22);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.18);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.rz-pip:nth-child(2),
+.rz-pip:nth-child(4),
+.rz-pip:nth-child(6),
+.rz-pip:nth-child(8) { background: rgba(20, 20, 22, 0.42); }
+.rz-pip:nth-child(5) { background: var(--accent); transform: scale(1.1); }
+.rz-uniform:hover .rz-pip:nth-child(5) { transform: scale(1.3); }
+
+.rz-axis {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 0;
+  transform-origin: 0 50%;
+  pointer-events: none;
+  --rz-color: var(--accent);
+}
+.rz-x { --rz-color: #e09272; }
+.rz-y { --rz-color: #8fb0dc; }
+.rz-z { --rz-color: #7fd0ae; }
+
+.rz-shaft {
+  position: absolute;
+  left: 20px;
+  right: 30px;
+  top: -3px;
+  height: 6px;
+  background-image: radial-gradient(circle, var(--rz-color) 1.5px, transparent 1.7px);
+  background-size: 10px 6px;
+  background-repeat: repeat-x;
+  opacity: 0.55;
+  border-radius: 3px;
+  transition: opacity 0.2s ease;
+}
+.rz-axis:hover .rz-shaft {
+  opacity: 0.95;
+  animation: rz-march 0.9s linear infinite;
+}
+@keyframes rz-march { to { background-position: 10px 0; } }
+
+.rz-head {
+  position: absolute;
+  right: -22px;
+  top: -22px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--rz-color) 45%, transparent);
+  border-radius: 999px;
+  background: rgba(14, 17, 23, 0.82);
+  color: var(--rz-color);
+  pointer-events: auto;
+  cursor: ew-resize;
+  touch-action: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.18s var(--dmt-ease, cubic-bezier(0.22, 1, 0.36, 1)), box-shadow 0.2s ease;
+}
+.rz-head:hover { transform: scale(1.08); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rz-color) 25%, transparent), 0 6px 18px rgba(0, 0, 0, 0.5); }
+.rz-head:active { transform: scale(0.96); }
+.rz-head svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rz-head .rz-dot { fill: var(--rz-color); stroke: none; opacity: 0.8; }
+.rz-axis:hover .rz-dot { animation: rz-ping 1.1s ease-in-out infinite; transform-origin: 4.5px 12px; }
+@keyframes rz-ping {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.rz-tag {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%) rotate(calc(-1 * var(--rz-angle, 0deg)));
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(14, 17, 23, 0.9);
+  border: 1px solid var(--glass-border);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+.rz-axis .rz-tag { top: 26px; }
+.rz-axis:hover .rz-tag,
+.resize-layer.dragging .rz-tag { opacity: 1; }
+.rz-uniform .rz-tag {
+  top: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  opacity: 0;
+}
+.rz-uniform:hover .rz-tag,
+.resize-layer.dragging .rz-uniform .rz-tag { opacity: 1; }
+
+.resize-layer .behind { opacity: 0; pointer-events: none; }
+
+html[data-motion="gentle"] .rz-uniform:hover,
+html[data-motion="gentle"] .rz-head:hover,
+html[data-motion="gentle"] .rz-head:active { transform: none; }
+html[data-motion="gentle"] .rz-axis:hover .rz-shaft,
+html[data-motion="gentle"] .rz-axis:hover .rz-dot { animation: none; }

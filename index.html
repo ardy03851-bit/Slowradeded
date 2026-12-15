@@ -40,6 +40,7 @@
 <body>
 
 <canvas id="viewport" aria-label="3D viewport" tabindex="0"></canvas>
+<div class="resize-layer" id="resizeLayer" aria-hidden="true"></div>
 
 <div class="splash" id="splash" role="status">
   <div class="loader" aria-hidden="true">
@@ -221,16 +222,116 @@
     <div class="modal-body" id="modelBody">
       <h4 class="gfx-h">Size</h4>
       <p class="modal-note">Resizes the whole model, not single parts. Every part scales together and keeps its shape, materials and position relative to the rest.</p>
-      <div class="model-size-now">Current size <strong id="modelSizeNow">—</strong></div>
-      <div class="vec3-row size-grid">
-        <label class="num-field"><span>W</span><input type="number" id="modelSizeX" min="0.001" step="0.01" inputmode="decimal" aria-label="Model width"></label>
-        <label class="num-field"><span>H</span><input type="number" id="modelSizeY" min="0.001" step="0.01" inputmode="decimal" aria-label="Model height"></label>
-        <label class="num-field"><span>D</span><input type="number" id="modelSizeZ" min="0.001" step="0.01" inputmode="decimal" aria-label="Model depth"></label>
+      <div class="model-card">
+        <div class="model-size-now">Current size <strong id="modelSizeNow">—</strong></div>
+        <div class="vec3-row size-grid">
+          <label class="num-field"><span>W</span><input type="number" id="modelSizeX" min="0.001" step="0.01" inputmode="decimal" aria-label="Model width"></label>
+          <label class="num-field"><span>H</span><input type="number" id="modelSizeY" min="0.001" step="0.01" inputmode="decimal" aria-label="Model height"></label>
+          <label class="num-field"><span>D</span><input type="number" id="modelSizeZ" min="0.001" step="0.01" inputmode="decimal" aria-label="Model depth"></label>
+        </div>
+        <div class="size-quick">
+          <span class="size-quick-label">Snap to</span>
+          <button class="chip" type="button" data-model-size="1">1 m</button>
+          <button class="chip" type="button" data-model-size="2">2 m</button>
+          <button class="chip" type="button" data-model-size="5">5 m</button>
+          <span class="size-quick-sep" aria-hidden="true"></span>
+          <button class="chip" type="button" data-model-scale="0.5" title="Halve the whole model">½</button>
+          <button class="chip" type="button" data-model-scale="2" title="Double the whole model">×2</button>
+        </div>
+        <label class="check-row"><input type="checkbox" id="modelSizeLock" checked> Keep proportions</label>
+        <div class="modal-actions">
+          <button class="btn" id="btnModelReset">Reset scale</button>
+          <button class="btn accent" id="btnModelApply">Apply size</button>
+        </div>
       </div>
-      <label class="check-row"><input type="checkbox" id="modelSizeLock" checked> Keep proportions</label>
-      <div class="modal-actions">
-        <button class="btn" id="btnModelReset">Reset scale</button>
-        <button class="btn accent" id="btnModelApply">Apply size</button>
+
+      <div class="switch-row">
+        <div class="switch-copy">
+          <strong>Drag handles in the viewport</strong>
+          <span>Dotted arrows resize width, height and depth; the dot grip at the corner scales the whole model.</span>
+        </div>
+        <!-- From Uiverse.io by santhosh_2608 - https://uiverse.io/santhosh_2608/great-fish-16
+             MIT License, Copyright (c) santhosh_2608 (Santhosh Reddy) -->
+        <label class="dot-matrix-toggle">
+          <input type="checkbox" class="dot-matrix-toggle__input" id="resizeHandlesSwitch" aria-label="Show resize handles in the viewport" checked>
+          <span class="dot-matrix-toggle__track">
+            <span class="dot-matrix-toggle__grain" aria-hidden="true"></span>
+            <span class="dot-matrix-toggle__well" aria-hidden="true">
+              <span class="dot-matrix-toggle__matrix">
+                <span class="dot-matrix-toggle__grid">
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                </span>
+              </span>
+              <span class="dot-matrix-toggle__thumb">
+                <span class="dot-matrix-toggle__grip">
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                </span>
+              </span>
+            </span>
+          </span>
+        </label>
       </div>
 
       <h4 class="gfx-h">Optimise</h4>
@@ -249,74 +350,74 @@
             <span class="dot-matrix-toggle__well" aria-hidden="true">
               <span class="dot-matrix-toggle__matrix">
                 <span class="dot-matrix-toggle__grid">
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
-            <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
+                <span class="dot-matrix-toggle__dot"></span>
                 </span>
               </span>
               <span class="dot-matrix-toggle__thumb">
                 <span class="dot-matrix-toggle__grip">
-                <span class="dot-matrix-toggle__pip"></span>
-                <span class="dot-matrix-toggle__pip"></span>
-                <span class="dot-matrix-toggle__pip"></span>
-                <span class="dot-matrix-toggle__pip"></span>
-                <span class="dot-matrix-toggle__pip"></span>
-                <span class="dot-matrix-toggle__pip"></span>
-                <span class="dot-matrix-toggle__pip"></span>
-                <span class="dot-matrix-toggle__pip"></span>
-                <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
+                    <span class="dot-matrix-toggle__pip"></span>
                 </span>
               </span>
             </span>
