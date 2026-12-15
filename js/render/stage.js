@@ -74,8 +74,11 @@ scene.add(hemiLight);
 // Soft shadow catcher floor
 export const shadowFloor = new THREE.Mesh(
   new THREE.PlaneGeometry(240, 240),
-  new THREE.ShadowMaterial({ opacity: 0.35 })
+  new THREE.ShadowMaterial({ opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 })
 );
+// Transparent catcher + grid sit within depth-buffer precision of each other; draw them in a fixed order
+// so they can never z-fight (this showed up as flashing while orbiting).
+shadowFloor.renderOrder = -2;
 shadowFloor.rotation.x = -Math.PI / 2;
 shadowFloor.position.y = -0.001;
 shadowFloor.receiveShadow = true;
@@ -85,6 +88,9 @@ scene.add(shadowFloor);
 export const gridMat = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -2,
+  polygonOffsetUnits: -2,
   side: THREE.DoubleSide,
   uniforms: {
     uColorMinor: { value: new THREE.Color(0xffffff) },
@@ -136,6 +142,7 @@ export const gridMat = new THREE.ShaderMaterial({
 export const studioGrid = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), gridMat);
 studioGrid.rotation.x = -Math.PI / 2;
 studioGrid.position.y = 0.0005;
+studioGrid.renderOrder = -1;
 scene.add(studioGrid);
 
 // Post-Processing with WebGL2 MSAA + Selective UnrealBloom for Neon
@@ -157,6 +164,13 @@ composer.addPass(bloomPass);
 composer.addPass(outputPass);
 
 // Model root & user accent lights root
+// Guard the bloom chain: one NaN/Inf or extreme specular pixel would otherwise smear into a full-frame flash.
+bloomPass.materialHighPassFilter.fragmentShader = bloomPass.materialHighPassFilter.fragmentShader.replace(
+  /gl_FragColor\s*=\s*mix\(\s*outputColor,\s*texel,\s*alpha\s*\);/,
+  'vec4 hp = mix( outputColor, texel, alpha ); hp = clamp( hp, vec4( 0.0 ), vec4( 12.0 ) ); if ( hp.r != hp.r || hp.g != hp.g || hp.b != hp.b ) hp = vec4( 0.0 ); gl_FragColor = hp;'
+);
+bloomPass.materialHighPassFilter.needsUpdate = true;
+
 scene.add(modelRoot);
 
 export const userLightsRoot = new THREE.Group();
@@ -387,4 +401,6 @@ export function renderFrame() {
 export function startLoop() {
   window.addEventListener('resize', handleResize);
   renderer.setAnimationLoop(renderFrame);
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); renderer.setAnimationLoop(null); });
+  canvas.addEventListener('webglcontextrestored', () => { handleResize(); renderer.setAnimationLoop(renderFrame); });
 }
