@@ -121,6 +121,7 @@ html, body {
 .dm-btn:hover .dm-btn__dots span:nth-child(3n) { transform: scale(1.5); }
 .dm-btn:hover .dm-btn__dots span:nth-child(4n) { background: var(--accent); }
 .dm-btn .ico { width: 16px; height: 16px; opacity: 0.85; }
+.st-send { white-space: nowrap; }
 
 /* ---------- Tool rail ---------- */
 .st-rail {

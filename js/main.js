@@ -346,6 +346,7 @@ function initDockOverflow() {
   const sync = () => {
     const max = dock.scrollWidth - dock.clientWidth;
     dock.classList.toggle('is-scrollable', max > 4);
+    dock.classList.toggle('at-start', max <= 4 || dock.scrollLeft <= 4);
     dock.classList.toggle('at-end', max <= 4 || dock.scrollLeft >= max - 4);
   };
   dock.addEventListener('scroll', sync, { passive: true });

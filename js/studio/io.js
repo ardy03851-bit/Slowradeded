@@ -14,11 +14,17 @@ import { ensureCSGReady } from '../engine/geometry.js';
 import { createMaterial } from '../engine/materials.js';
 import { root, addMesh } from './doc.js';
 import { toBase64, fromBase64 } from '../engine/import-store.js';
+import { saveWorkspace, loadWorkspace, clearWorkspace } from '../engine/workspace-store.js';
 import { toast } from './toast.js';
 
 export const HANDOFF_KEY = 'bench.studio.handoff';
 export const RESULT_KEY = 'bench.studio.result';
-export const MAX_HANDOFF = 4_000_000;
+// Large models do not fit in localStorage, so completed models are parked in IndexedDB and a
+// tiny pointer is left behind for the bench to pick up.
+export const RESULT_STORE_KEY = 'studio.result';
+export const HANDOFF_META_KEY = 'bench.studio.handoff.meta';
+export const HANDOFF_STORE_KEY = 'studio.handoff';
+export const RESULT_META_KEY = 'bench.studio.result.meta';
 // Storage hand-offs are only meaningful right after the bench opens Studio. Older payloads are
 // leftovers from a previous launch and must not replace the workspace saved since then.
 const HANDOFF_MAX_AGE = 5 * 60 * 1000;
@@ -48,9 +54,19 @@ export function exportBase64() {
 }
 
 /** Store a payload for the other window and tell it we are done. */
-export function sendToBench(base64, name) {
+export async function sendToBench(base64, name) {
   const payload = { glb: base64, name: name || 'Studio model', at: Date.now() };
-  try { localStorage.setItem(RESULT_KEY, JSON.stringify(payload)); } catch { /* too large: postMessage still works */ }
+  // The model itself goes to IndexedDB; localStorage only carries the small "look here" record.
+  // Without this, a normal textured model can exceed the localStorage quota and never arrive.
+  const stored = await saveWorkspace(RESULT_STORE_KEY, payload);
+  if (stored) {
+    try {
+      localStorage.setItem(RESULT_META_KEY, JSON.stringify({ at: payload.at, name: payload.name, stored: true }));
+    } catch { /* the pointer is only a fast path */ }
+  } else {
+    // Last resort for browsers without IndexedDB: keep small models inline.
+    try { localStorage.setItem(RESULT_KEY, JSON.stringify(payload)); } catch { /* postMessage may still work */ }
+  }
   try {
     if (window.opener && !window.opener.closed) {
       window.opener.postMessage({ type: 'studio:model', ...payload }, window.location.origin);
@@ -63,8 +79,7 @@ export function sendToBench(base64, name) {
 
 export async function sendCurrentToBench(name) {
   const base64 = await exportBase64();
-  if (base64.length > MAX_HANDOFF) throw new Error('This model is too large to hand over — export a GLB instead');
-  sendToBench(base64, name);
+  await sendToBench(base64, name);
   return base64.length;
 }
 
@@ -75,14 +90,29 @@ export async function consumeHandoff() {
   const fromBench = new URLSearchParams(window.location.search).has('handoff');
   if (!fromBench) {
     try { localStorage.removeItem(HANDOFF_KEY); } catch { /* ignore */ }
+    await clearWorkspace(HANDOFF_STORE_KEY);
     return null;
   }
   let payload = null;
   try {
-    const raw = localStorage.getItem(HANDOFF_KEY);
-    if (raw) {
-      payload = JSON.parse(raw);
-      localStorage.removeItem(HANDOFF_KEY);
+    let meta = null;
+    const rawMeta = localStorage.getItem(HANDOFF_META_KEY);
+    if (rawMeta) {
+      meta = JSON.parse(rawMeta);
+      localStorage.removeItem(HANDOFF_META_KEY);
+    }
+    if (meta && meta.stored) {
+      const record = await loadWorkspace(HANDOFF_STORE_KEY);
+      payload = record?.value || null;
+      await clearWorkspace(HANDOFF_STORE_KEY);
+    } else {
+      const raw = localStorage.getItem(HANDOFF_KEY);
+      if (raw) {
+        payload = JSON.parse(raw);
+        localStorage.removeItem(HANDOFF_KEY);
+      }
+    }
+    if (payload) {
       const at = Number(payload?.at);
       if (!Number.isFinite(at) || Math.abs(Date.now() - at) > HANDOFF_MAX_AGE) payload = null;
     }

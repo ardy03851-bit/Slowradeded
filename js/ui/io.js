@@ -136,10 +136,12 @@ export async function importFiles(files) {
     return;
   }
   const manager = makeManager(aux);
+  let imported = 0;
   for (const file of primary) {
-    await importOne(file, aux, manager);
+    if (await importOne(file, aux, manager)) imported++;
   }
   document.dispatchEvent(new CustomEvent('close-modals'));
+  return imported;
 }
 
 async function importOne(file, aux, manager) {
@@ -207,10 +209,13 @@ async function importOne(file, aux, manager) {
       normalizeImportedObject(mesh, file.name);
     } else {
       showToast(`Unsupported format: .${ext}`);
+      return false;
     }
+    return true;
   } catch (err) {
     console.error(err);
     showToast(`Import failed: ${err.message}`);
+    return false;
   }
 }
 

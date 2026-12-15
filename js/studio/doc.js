@@ -176,6 +176,7 @@ function placeOnGround(mesh) {
 }
 
 export function addShape(shapeId, opts = {}) {
+  pushHistory();
   const shape = shapeById(shapeId);
   const geometry = makeShapeGeometry(shapeId, docState.detail);
   const material = materialFromPreset(opts.preset || DEFAULT_PRESET);
@@ -193,13 +194,13 @@ export function addShape(shapeId, opts = {}) {
     else mesh.scale.setScalar(opts.scale);
   }
   docState.objects.push(mesh);
-  pushHistory();
   select(mesh);
   emitChange('add');
   return mesh;
 }
 
 export function addMesh(mesh, name) {
+  pushHistory();
   mesh.castShadow = mesh.castShadow !== false;
   mesh.receiveShadow = true;
   mesh.name = uniqueName(name || mesh.name || 'Imported');
@@ -207,7 +208,6 @@ export function addMesh(mesh, name) {
   root.add(mesh);
   placeOnGround(mesh);
   docState.objects.push(mesh);
-  pushHistory();
   select(mesh);
   emitChange('add');
   return mesh;

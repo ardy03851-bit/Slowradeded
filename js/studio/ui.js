@@ -445,9 +445,15 @@ export function initUI() {
   // Send to bench
   $('btnSendBench').addEventListener('click', async () => {
     if (!docState.objects.length) { toast('Add something first'); return; }
+    const sameTabHandoff = !window.opener && new URLSearchParams(window.location.search).has('handoff');
     try {
       await sendCurrentToBench(docState.name);
-      toast(window.opener ? 'Sent to the bench' : 'Saved for the bench — open Studio from it');
+      if (sameTabHandoff) {
+        toast('Returning to the bench…');
+        setTimeout(() => { window.location.href = new URL('index.html', window.location.href).href; }, 450);
+      } else {
+        toast(window.opener ? 'Sent to the bench' : 'Saved for the bench — open the bench to bring it in');
+      }
     } catch (err) {
       console.error(err);
       toast(err.message || 'Could not send the model');
@@ -495,7 +501,12 @@ export function initUI() {
   $('studioHelp').addEventListener('click', (e) => { if (e.target.id === 'studioHelp') $('studioHelp').classList.remove('open'); });
 
   // Close
-  $('btnStudioClose').addEventListener('click', () => window.close());
+  $('btnStudioClose').addEventListener('click', () => {
+    window.close();
+    // A same-tab Studio (pop-up blocked or opened directly) cannot close itself, so take the user
+    // back to the bench instead of leaving the button looking dead.
+    setTimeout(() => { if (!window.closed) window.location.href = new URL('index.html', window.location.href).href; }, 150);
+  });
 
   // Document name
   $('studioDocName').addEventListener('change', (e) => {

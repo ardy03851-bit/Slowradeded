@@ -213,10 +213,18 @@ html, body {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
 }
 .dock::-webkit-scrollbar { display: none; }
-/* Narrow screens scroll the dock sideways; fade the edge so the rest is discoverable. */
-.dock.is-scrollable:not(.at-end) {
+/* Narrow screens scroll the dock sideways; fade whichever edge still has more controls. */
+.dock.is-scrollable.at-start:not(.at-end) {
   -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 30px), transparent 100%);
   mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 30px), transparent 100%);
+}
+.dock.is-scrollable.at-end:not(.at-start) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 30px, #000 100%);
+}
+.dock.is-scrollable:not(.at-start):not(.at-end) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 30px, #000 calc(100% - 30px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 30px, #000 calc(100% - 30px), transparent 100%);
 }
 .dock > * { flex-shrink: 0; }
 .dock .btn {
