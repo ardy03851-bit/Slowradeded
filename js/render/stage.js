@@ -373,7 +373,36 @@ export function fitShadowFrustum() {
   sc.updateProjectionMatrix();
 }
 
-export function frameObject(obj) {
+export const VIEW_DIRS = {
+  iso: [0.75, 0.52, 0.85], front: [0, 0.12, 1], back: [0, 0.12, -1],
+  right: [1, 0.12, 0], left: [-1, 0.12, 0], top: [0, 1, 0.001],
+};
+
+// Smooth camera moves. Gentle-motion mode (and the first frame) jump instead of gliding.
+let fly = null;
+function flyTo(pos, target, instant = false) {
+  const gentle = document.documentElement.dataset.motion === 'gentle';
+  if (instant || gentle) {
+    fly = null;
+    camera.position.copy(pos);
+    controls.target.copy(target);
+    controls.update();
+    return;
+  }
+  fly = { t0: performance.now(), dur: 420, p0: camera.position.clone(), t0v: controls.target.clone(), p1: pos.clone(), t1: target.clone() };
+}
+function stepFly() {
+  if (!fly) return;
+  const k = Math.min(1, (performance.now() - fly.t0) / fly.dur);
+  const e = 1 - Math.pow(1 - k, 3);
+  camera.position.lerpVectors(fly.p0, fly.p1, e);
+  controls.target.lerpVectors(fly.t0v, fly.t1, e);
+  if (k >= 1) fly = null;
+}
+controls.addEventListener('start', () => { fly = null; });
+export function cancelFly() { fly = null; }
+
+export function frameObject(obj, viewName = 'iso', instant = false) {
   const b = computeWorldBounds(obj);
   const maxDim = Math.max(b.size[0], b.size[1], b.size[2], 0.5);
   // Scale clip planes and zoom limits to the model so small models are never sliced by the near plane.
@@ -381,10 +410,9 @@ export function frameObject(obj) {
   camera.updateProjectionMatrix();
   controls.minDistance = Math.max(camera.near * 4, 0.02);
   const dist = (maxDim / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))) * 1.65;
-  const dir = new THREE.Vector3(0.75, 0.52, 0.85).normalize();
-  controls.target.set(b.center[0], b.center[1], b.center[2]);
-  camera.position.copy(controls.target).addScaledVector(dir, dist);
-  controls.update();
+  const dir = new THREE.Vector3(...(VIEW_DIRS[viewName] || VIEW_DIRS.iso)).normalize();
+  const target = new THREE.Vector3(b.center[0], b.center[1], b.center[2]);
+  flyTo(target.clone().addScaledVector(dir, dist), target, instant);
 }
 
 export function updateSelectionHelper() {
@@ -407,6 +435,7 @@ export function handleResize() {
 }
 
 export function renderFrame() {
+  stepFly();
   controls.update();
   if (selectionBox.visible) selectionBox.update();
   if (view.bloom) composer.render();

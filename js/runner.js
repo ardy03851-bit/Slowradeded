@@ -2,8 +2,8 @@ import { drainIssues, cleanScript } from './engine/validate.js';
 import { compileWithFixes, autoFixScene } from './engine/autofix.js';
 import * as THREE from 'three';
 import { createScriptAPI } from './engine/script-api.js';
-import { clearScene, refreshAll } from './scene-ops.js';
-import { camera, controls, userLightsRoot, applyEnv, frameObject, view } from './render/stage.js';
+import { clearScene, refreshAll, history } from './scene-ops.js';
+import { camera, controls, userLightsRoot, applyEnv, frameObject, view, cancelFly } from './render/stage.js';
 import { setGraphics } from './render/quality.js';
 import { modelRoot } from './engine/scene-graph.js';
 
@@ -25,7 +25,7 @@ const host = {
   clear: clearScene,
   env: applyEnv,
   graphics: setGraphics,
-  frameAll: () => frameObject(modelRoot),
+  frameAll: () => frameObject(modelRoot, 'iso', true),
   view(o = {}) {
     const map = { bloom: ['btnBloom', 'bloom'], grid: ['btnGrid', 'grid'], wireframe: ['btnWire', 'wire'] };
     for (const [k, [id, key]] of Object.entries(map)) {
@@ -34,6 +34,7 @@ const host = {
   },
   log: (msg) => appendConsole(msg, 'info'),
   camera({ pos, target, fov } = {}) {
+    cancelFly();
     if (fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
     if (pos) camera.position.set(pos[0], pos[1], pos[2]);
     if (target) controls.target.set(target[0], target[1], target[2]);
@@ -55,6 +56,8 @@ export async function runScript(code, { append = false } = {}) {
   if (!append) {
     consoleOut.innerHTML = '';
     clearScene();
+  } else {
+    history.push();
   }
   const t0 = performance.now();
   try {

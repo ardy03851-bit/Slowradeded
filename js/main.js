@@ -4,12 +4,12 @@ import { PRESETS } from './data/presets.js';
 import { loadSpec, AI_SPEC } from './data/spec.js';
 import {
   canvas, camera, scene, applyEnv, ENV_ORDER, view, hooks, studioGrid,
-  frameObject, updateSelectionHelper, startLoop,
+  frameObject, updateSelectionHelper, startLoop, controls,
 } from './render/stage.js';
 import { settings } from './engine/materials.js';
 import { loadGraphics, buildGraphicsUI } from './render/quality.js';
-import { onChange, lastSelected, setSelection, toggleSelection } from './state.js';
-import { clearScene, refreshAll } from './scene-ops.js';
+import { onChange, lastSelected, setSelection, toggleSelection, state } from './state.js';
+import { clearScene, refreshAll, history } from './scene-ops.js';
 import { runScript, appendConsole } from './runner.js';
 import { hydrateIcons, icon } from './ui/icons.js';
 import { renderTree } from './ui/tree.js';
@@ -17,6 +17,7 @@ import { renderInspector } from './ui/inspector.js';
 import { initIO, importFiles } from './ui/io.js';
 import { showToast } from './ui/toast.js';
 import { actions, addShape, SHAPE_MENU } from './ui/actions.js';
+import { computeWorldBounds } from './engine/scene-graph.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'bench.script.v1';
@@ -25,10 +26,30 @@ hydrateIcons();
 /* ---------- Reactive UI: any state change redraws the panels ---------- */
 let syncGraphics = null;
 hooks.onEnv = (label) => { $('envLabel').textContent = label; syncGraphics?.(); };
+try { const e = localStorage.getItem('bench.env'); if (e && ENV_ORDER.includes(e)) view.env = e; } catch { /* private mode */ }
 applyEnv(view.env);
 syncGraphics = buildGraphicsUI($('graphicsBody'));
 loadGraphics();
-onChange(() => { renderTree(); renderInspector(); updateSelectionHelper(); });
+onChange(() => { renderTree(); renderInspector(); updateSelectionHelper(); updateSelStat(); });
+
+function updateSelStat() {
+  const obj = lastSelected();
+  const el = $('statSel'), sep = $('statSelSep');
+  if (!obj) { el.hidden = sep.hidden = true; return; }
+  const b = computeWorldBounds(obj);
+  const f = (n) => (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2));
+  el.textContent = `${obj.name || obj.userData?.kind || 'Part'}  ${f(b.size[0])} × ${f(b.size[1])} × ${f(b.size[2])}`;
+  el.hidden = sep.hidden = false;
+}
+function syncHistoryButtons() {
+  $('btnUndo').disabled = !history.canUndo();
+  $('btnRedo').disabled = !history.canRedo();
+}
+document.addEventListener('history-update', syncHistoryButtons);
+function undo() { if (history.undo()) showToast('Undone'); else showToast('Nothing to undo'); }
+function redo() { if (history.redo()) showToast('Redone'); else showToast('Nothing to redo'); }
+$('btnUndo').addEventListener('click', undo);
+$('btnRedo').addEventListener('click', redo);
 
 /* ---------- Panels & modals ---------- */
 const panels = {
@@ -42,7 +63,9 @@ function togglePanel(key, force) {
   p.el.classList.toggle('open', next);
   p.btn.classList.toggle('active', next);
   p.btn.setAttribute('aria-expanded', String(next));
+  if (!restoringUI) try { localStorage.setItem('bench.panels', JSON.stringify(Object.fromEntries(Object.entries(panels).map(([k, v]) => [k, v.el.classList.contains('open')])))); } catch { /* private mode */ }
 }
+let restoringUI = false;
 const modals = ['ioModal', 'specModal', 'helpModal', 'graphicsModal'];
 function closeModals() { modals.forEach(id => $(id).classList.remove('open')); closeShapeMenu(); }
 function openModal(id) { closeModals(); $(id).classList.add('open'); }
@@ -66,7 +89,10 @@ for (const [btn, id] of [['btnCloseIO', 'ioModal'], ['btnCloseSpec', 'specModal'
 }
 
 /* ---------- Top utility bar ---------- */
-$('btnEnv').addEventListener('click', () => applyEnv(ENV_ORDER[(ENV_ORDER.indexOf(view.env) + 1) % ENV_ORDER.length]));
+$('btnEnv').addEventListener('click', () => {
+  applyEnv(ENV_ORDER[(ENV_ORDER.indexOf(view.env) + 1) % ENV_ORDER.length]);
+  try { localStorage.setItem('bench.env', view.env); } catch { /* private mode */ }
+});
 $('btnBloom').addEventListener('click', (e) => {
   view.bloom = !view.bloom;
   e.currentTarget.classList.toggle('active', view.bloom);
@@ -103,6 +129,18 @@ $('btnWire').addEventListener('click', (e) => {
 });
 $('btnFrame').addEventListener('click', () => frameObject(lastSelected() || modelRoot));
 
+/* ---------- Camera rail ---------- */
+document.querySelectorAll('#viewRail [data-view]').forEach(b => b.addEventListener('click', () => frameObject(lastSelected() || modelRoot, b.dataset.view)));
+const orbitBtn = $('btnOrbit');
+function toggleOrbit() {
+  controls.autoRotate = !controls.autoRotate;
+  controls.autoRotateSpeed = 1.4;
+  orbitBtn.classList.toggle('active', controls.autoRotate);
+  orbitBtn.setAttribute('aria-pressed', String(controls.autoRotate));
+}
+orbitBtn.addEventListener('click', toggleOrbit);
+$('btnShot').addEventListener('click', () => $('expPNG').click());
+
 /* ---------- Command bar ---------- */
 const codeEditor = $('codeEditor');
 const presetSelect = $('presetSelect');
@@ -119,11 +157,34 @@ $('btnRun').addEventListener('click', () => runScript(codeEditor.value));
 $('btnAppendRun').addEventListener('click', () => runScript(codeEditor.value, { append: true }));
 $('btnClearScene').addEventListener('click', () => { clearScene(); appendConsole('Scene cleared.', 'info'); });
 codeEditor.addEventListener('keydown', (e) => {
-  if (e.key !== 'Tab') return;
-  e.preventDefault();
-  const s = codeEditor.selectionStart, end = codeEditor.selectionEnd;
-  codeEditor.setRangeText('  ', s, end, 'end');
-  saveScript();
+  const mod = e.metaKey || e.ctrlKey;
+  const v = codeEditor.value;
+  let s = codeEditor.selectionStart, end = codeEditor.selectionEnd;
+  const lineStart = v.lastIndexOf('\n', s - 1) + 1;
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    if (s === end && !e.shiftKey) { codeEditor.setRangeText('  ', s, end, 'end'); saveScript(); return; }
+    // Indent / outdent every selected line.
+    const blockEnd = (v.indexOf('\n', end) + 1 || v.length + 1) - 1;
+    const lines = v.slice(lineStart, blockEnd).split('\n').map(l => e.shiftKey ? l.replace(/^ {1,2}/, '') : '  ' + l);
+    codeEditor.setRangeText(lines.join('\n'), lineStart, blockEnd, 'select');
+    saveScript();
+  } else if (mod && e.key === '/') {
+    e.preventDefault();
+    const blockEnd = (v.indexOf('\n', end) + 1 || v.length + 1) - 1;
+    const lines = v.slice(lineStart, blockEnd).split('\n');
+    const all = lines.every(l => !l.trim() || /^\s*\/\//.test(l));
+    const out = lines.map(l => all ? l.replace(/^(\s*)\/\/ ?/, '$1') : l.replace(/^(\s*)/, '$1// '));
+    codeEditor.setRangeText(out.join('\n'), lineStart, blockEnd, 'select');
+    saveScript();
+  } else if (e.key === 'Enter' && !mod && !e.shiftKey) {
+    // Keep the current indent, add one level after an opening bracket.
+    const line = v.slice(lineStart, s);
+    const indent = line.match(/^\s*/)[0] + (/[{(\[]\s*$/.test(line) ? '  ' : '');
+    e.preventDefault();
+    codeEditor.setRangeText('\n' + indent, s, end, 'end');
+    saveScript();
+  }
 });
 
 /* ---------- Hierarchy: add-part menu + solid-modeling toolbar ---------- */
@@ -175,19 +236,63 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 /* ---------- Keyboard ---------- */
+function toggleHidden() {
+  if (!state.selected.length) return;
+  history.push();
+  const hide = state.selected.some(o => o.visible);
+  state.selected.forEach(o => { o.visible = !hide; });
+  refreshAll();
+}
+// Nudge along the camera-facing axes: arrows move on the floor plane, Alt moves up and down.
+function nudge(key, big, alt) {
+  const step = big ? 0.5 : 0.05;
+  history.push(true);
+  const fwd = new THREE.Vector3(); camera.getWorldDirection(fwd); fwd.y = 0;
+  if (fwd.lengthSq() < 1e-6) fwd.set(0, 0, -1);
+  fwd.normalize();
+  const dx = Math.abs(fwd.x) > Math.abs(fwd.z) ? Math.sign(fwd.x) : 0;
+  const dz = dx ? 0 : Math.sign(fwd.z);
+  const right = new THREE.Vector3(-dz, 0, dx);
+  const v = new THREE.Vector3();
+  if (alt) { if (key === 'arrowup') v.y = 1; if (key === 'arrowdown') v.y = -1; }
+  else {
+    if (key === 'arrowup') v.add(fwd.set(dx, 0, dz));
+    if (key === 'arrowdown') v.addScaledVector(fwd.set(dx, 0, dz), -1);
+    if (key === 'arrowright') v.add(right);
+    if (key === 'arrowleft') v.addScaledVector(right, -1);
+  }
+  v.multiplyScalar(step);
+  for (const o of state.selected) {
+    const wp = new THREE.Vector3(); o.getWorldPosition(wp);
+    wp.add(v);
+    o.parent.worldToLocal(wp);
+    o.position.copy(wp);
+    o.updateMatrixWorld(true);
+  }
+  refreshAll();
+}
 window.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key === 'Enter') { e.preventDefault(); runScript(codeEditor.value, { append: e.shiftKey }); return; }
-  if (e.key === 'Escape') { closeModals(); return; }
+  if (e.key === 'Escape' && document.querySelector('.modal-backdrop.open')) { closeModals(); return; }
   const tag = document.activeElement?.tagName;
   if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
   const k = e.key.toLowerCase();
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && k === 'y') { e.preventDefault(); redo(); return; }
+  if (mod && k === 'a') { e.preventDefault(); setSelection(modelRoot.children.filter(c => c.visible)); return; }
+  if (k === 'escape') { setSelection([]); return; }
+  if (!mod && !e.altKey && ['1', '2', '3', '4'].includes(k)) { frameObject(lastSelected() || modelRoot, ['iso', 'front', 'right', 'top'][+k - 1]); return; }
+  if (!mod && k === 'r') { toggleOrbit(); return; }
+  if (!mod && k === 'p') { $('btnShot').click(); return; }
+  if (!mod && k === 'h') { toggleHidden(); return; }
+  if (k.startsWith('arrow') && state.selected.length) { e.preventDefault(); nudge(k, e.shiftKey, e.altKey); return; }
+  if (mod) { if (k === 'd') { e.preventDefault(); actions.duplicate(); } return; }
   if (k === 'f') frameObject(lastSelected() || modelRoot);
   else if (k === 'g' && !mod) $('btnGrid').click();
   else if (k === 'w') $('btnWire').click();
   else if (k === 'delete' || k === 'backspace') { e.preventDefault(); actions.remove(); }
-  else if (k === 'd' && mod) { e.preventDefault(); actions.duplicate(); }
-  else if (k === 'u' && !mod) actions.union();
+    else if (k === 'u' && !mod) actions.union();
   else if (k === 'n' && !mod) actions.negate();
   else if (k === '?') openModal('helpModal');
 });
@@ -199,6 +304,11 @@ renderInspector();
 loadSpec().then(text => { if ($('specPreview')) $('specPreview').value = text; });
 
 /* ---------- Boot ---------- */
+try {
+  const saved = JSON.parse(localStorage.getItem('bench.panels') || 'null');
+  if (saved) { restoringUI = true; for (const k of Object.keys(panels)) if (saved[k] !== undefined) togglePanel(k, !!saved[k]); restoringUI = false; }
+} catch { restoringUI = false; }
+syncHistoryButtons();
 let initial = PRESETS.aegis;
 try { initial = localStorage.getItem(STORE_KEY) || initial; } catch { /* ignore */ }
 codeEditor.value = initial;

@@ -1,7 +1,7 @@
 import { getHandle, NodeHandle, unwrap, computeWorldBounds } from '../engine/scene-graph.js';
 import { unionAPI, subtractAPI, intersectAPI, hollowAPI, separateAPI, negateAPI, unnegateNode } from '../engine/csg.js';
 import { state, lastSelected, setSelection } from '../state.js';
-import { refreshAll, deleteNodes } from '../scene-ops.js';
+import { refreshAll, deleteNodes, history } from '../scene-ops.js';
 import { frameObject } from '../render/stage.js';
 import { getApi } from '../runner.js';
 import { showToast } from './toast.js';
@@ -41,6 +41,7 @@ export const SHAPE_MENU = [
 export function addShape(fn) {
   const entry = SHAPE_MENU.find(s => s[0] === fn);
   if (!entry) return;
+  history.push();
   const part = getApi()[fn]({ ...entry[3], anchor: 'bottom', pos: [0, 0, 0], name: entry[1] });
   setSelection([part._obj]);
   refreshAll();
@@ -54,36 +55,38 @@ function guard(fn) {
 export const actions = {
   union() {
     if (state.selected.length < 2) return showToast('Select 2 or more parts (Shift-click, or double-tap in the hierarchy)');
-    guard(() => { const r = unionAPI([...state.selected]); state.selected = [r._obj]; refreshAll(); showToast('Union created'); });
+    guard(() => { history.push(); const r = unionAPI([...state.selected]); state.selected = [r._obj]; refreshAll(); showToast('Union created'); });
   },
   subtract() {
     if (state.selected.length < 2) return showToast('Select a base part first, then the parts to cut from it');
     const [base, ...cutters] = state.selected;
-    guard(() => { const r = subtractAPI(base, cutters); state.selected = [r._obj]; refreshAll(); showToast('Subtraction created'); });
+    guard(() => { history.push(); const r = subtractAPI(base, cutters); state.selected = [r._obj]; refreshAll(); showToast('Subtraction created'); });
   },
   intersect() {
     if (state.selected.length !== 2) return showToast('Select exactly 2 parts to intersect');
-    guard(() => { const r = intersectAPI(state.selected[0], state.selected[1]); state.selected = [r._obj]; refreshAll(); showToast('Intersection created'); });
+    guard(() => { history.push(); const r = intersectAPI(state.selected[0], state.selected[1]); state.selected = [r._obj]; refreshAll(); showToast('Intersection created'); });
   },
   negate() {
     if (!state.selected.length) return showToast('Select part(s) to turn into cutters');
+    history.push();
     for (const o of state.selected) o.userData.isNegative ? unnegateNode(o) : negateAPI(handleOf(o));
     refreshAll();
   },
   separate() {
     const obj = lastSelected();
     if (!obj?.userData.isCSG) return showToast('Select a union, subtraction or intersection first');
-    guard(() => { const parts = separateAPI(obj); state.selected = parts.map(p => p._obj); refreshAll(); showToast(`Separated into ${parts.length} parts`); });
+    guard(() => { history.push(); const parts = separateAPI(obj); state.selected = parts.map(p => p._obj); refreshAll(); showToast(`Separated into ${parts.length} parts`); });
   },
   hollow() {
     const obj = lastSelected();
     if (!obj) return showToast('Select a part to hollow out');
     const b = computeWorldBounds(obj);
     const wall = Math.max(0.01, Math.min(...b.size.filter(s => s > 0.001)) * 0.12);
-    guard(() => { const r = hollowAPI(obj, wall, { open: 'top' }); state.selected = [r._obj]; refreshAll(); showToast('Hollowed with open top'); });
+    guard(() => { history.push(); const r = hollowAPI(obj, wall, { open: 'top' }); state.selected = [r._obj]; refreshAll(); showToast('Hollowed with open top'); });
   },
   duplicate() {
     if (!state.selected.length) return showToast('Select a part to duplicate');
+    history.push();
     const copies = state.selected.map(o => {
       const h = handleOf(o).clone();
       h.move(0.3, 0, 0.3);
@@ -95,10 +98,11 @@ export const actions = {
   mirror() {
     const obj = lastSelected();
     if (!obj) return showToast('Select a part to mirror');
-    guard(() => { const m = getApi().mirror(handleOf(obj), 'x'); state.selected = [unwrap(m)]; refreshAll(); });
+    guard(() => { history.push(); const m = getApi().mirror(handleOf(obj), 'x'); state.selected = [unwrap(m)]; refreshAll(); });
   },
   ground() {
     if (!state.selected.length) return showToast('Select a part to drop onto the floor');
+    history.push();
     state.selected.forEach(o => getApi().ground(handleOf(o), 0));
     refreshAll();
   },

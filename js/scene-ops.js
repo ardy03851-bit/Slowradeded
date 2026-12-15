@@ -2,6 +2,13 @@ import { modelRoot } from './engine/scene-graph.js';
 import { resetPrefabs } from './engine/script-api.js';
 import { userLightsRoot, selectionBox, fitShadowFrustum, updateSelectionHelper } from './render/stage.js';
 import { state, notify } from './state.js';
+import { createHistory } from './history.js';
+
+/** Undo/redo for hand edits; a script run resets it. */
+export const history = createHistory(modelRoot, {
+  onRestore: () => { state.selected = []; refreshAll(); },
+  onUpdate: () => document.dispatchEvent(new CustomEvent('history-update')),
+});
 
 function disposeObject(root) {
   root.traverse(o => {
@@ -15,6 +22,7 @@ function disposeObject(root) {
 }
 
 export function clearScene() {
+  history.reset();
   while (modelRoot.children.length) {
     const ch = modelRoot.children[0];
     modelRoot.remove(ch);
@@ -29,10 +37,8 @@ export function clearScene() {
 
 /** Remove (and dispose) a node from the scene. */
 export function deleteNodes(nodes) {
-  for (const o of nodes) {
-    o.parent?.remove(o);
-    disposeObject(o);
-  }
+  history.push();
+  for (const o of nodes) o.parent?.remove(o); // disposed later by the history once it can no longer be undone
   state.selected = [];
   refreshAll();
 }

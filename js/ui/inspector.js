@@ -3,6 +3,7 @@ import { VALID_MATERIALS } from '../engine/materials.js';
 import { getHandle, NodeHandle } from '../engine/scene-graph.js';
 import { state, lastSelected } from '../state.js';
 import { renderTree } from './tree.js';
+import { history } from '../scene-ops.js';
 import { fitShadowFrustum, updateSelectionHelper } from '../render/stage.js';
 
 const inspectorBody = document.getElementById('inspectorBody');
@@ -86,10 +87,10 @@ export function renderInspector() {
     if (!el) return;
     el.addEventListener('change', () => {
       const v = parseFloat(el.value);
-      if (!Number.isNaN(v)) { fn(v); obj.updateMatrixWorld(true); updateSelectionHelper(); fitShadowFrustum(); }
+      if (!Number.isNaN(v)) { history.push(); fn(v); obj.updateMatrixWorld(true); updateSelectionHelper(); fitShadowFrustum(); }
     });
   };
-  document.getElementById('inpName')?.addEventListener('change', e => { obj.name = e.target.value; renderTree(); });
+  document.getElementById('inpName')?.addEventListener('change', e => { history.push(); obj.name = e.target.value; renderTree(); });
   bindNum('posX', v => obj.position.x = v);
   bindNum('posY', v => obj.position.y = v);
   bindNum('posZ', v => obj.position.z = v);
@@ -102,6 +103,7 @@ export function renderInspector() {
 
   document.querySelectorAll('#matButtons .mat-btn').forEach(btn => {
     btn.addEventListener('click', () => {
+      history.push();
       const h = getHandle(obj) || new NodeHandle(obj);
       h.mat(btn.dataset.mat);
       renderInspector();
@@ -111,6 +113,7 @@ export function renderInspector() {
 
   const applyColor = (hex) => {
     if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+    history.push(true);
     const h = getHandle(obj) || new NodeHandle(obj);
     h.color(hex);
     renderTree();
@@ -128,6 +131,7 @@ export function renderInspector() {
   });
   document.getElementById('inpRough')?.addEventListener('input', e => {
     const v = parseFloat(e.target.value);
+    history.push(true);
     document.getElementById('valRough').textContent = v.toFixed(2);
     (getHandle(obj) || new NodeHandle(obj)).roughness(v);
   });

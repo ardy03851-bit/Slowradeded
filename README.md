@@ -46,3 +46,11 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - Scripts have no length limit; fenced code blocks and `javascript` labels are stripped when pasted
 - Graphics modal with four presets and detailed controls (resolution, antialiasing, shadows, glass quality, bloom, tone mapping, exposure); scenes: obsidian, studio, gallery, showroom, daylight, golden, dusk, blueprint, void
 - Spec file for AI assistants (`assets/ai-3d-modeling-spec.txt`): API reference only (output format, shapes, materials, CSG, sculpting, scenes) with three worked examples that the test suite runs
+
+## Workflow extras
+
+- Undo / redo for hand edits (Ctrl/Cmd+Z, Shift to redo): deletes, CSG operations, transforms, materials, visibility. Running a script starts a fresh history.
+- Camera rail: Iso, Front, Right and Top views (keys 1-4) with smooth glides, turntable (R) and PNG export (P).
+- Select all (Ctrl/Cmd+A), hide or show (H), arrow-key nudging (Shift bigger, Alt vertical), live size readout of the selection.
+- Editor: auto-indent, multi-line Tab and Shift+Tab, Ctrl/Cmd+/ comment toggle.
+- Panel layout and lighting scene are remembered between visits.

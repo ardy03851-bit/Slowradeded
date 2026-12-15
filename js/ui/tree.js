@@ -122,6 +122,7 @@ export function renderTree() {
     eye.setAttribute('aria-pressed', String(!obj.visible));
     eye.addEventListener('click', (e) => {
       e.stopPropagation();
+      history.push();
       obj.visible = !obj.visible;
       renderTree();
     });

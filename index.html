@@ -64,7 +64,12 @@
     <span id="statParts">0 parts</span>
     <span class="dim">·</span>
     <span id="statTris">0 tris</span>
+    <span class="dim" id="statSelSep" hidden>·</span>
+    <span id="statSel" class="stat-sel" hidden></span>
   </div>
+  <div class="v-sep"></div>
+  <button class="btn icon-only" id="btnUndo" title="Undo (Ctrl/Cmd+Z)" disabled><i data-icon="undo"></i></button>
+  <button class="btn icon-only" id="btnRedo" title="Redo (Ctrl/Cmd+Shift+Z)" disabled><i data-icon="redo"></i></button>
   <div class="v-sep"></div>
   <button class="btn" id="btnEnv" title="Cycle studio lighting"><i data-icon="sun"></i><span id="envLabel">Obsidian</span></button>
   <button class="btn icon-only active" id="btnBloom" aria-pressed="true" title="Toggle neon bloom"><i data-icon="sparkle"></i></button>
@@ -75,6 +80,17 @@
   <button class="btn icon-only" id="btnFrame" title="Frame model (F)"><i data-icon="frame"></i></button>
   <button class="btn icon-only" id="btnHelp" title="Help &amp; shortcuts (?)"><i data-icon="help"></i></button>
 </header>
+
+<!-- Camera rail -->
+<div class="view-rail glass" id="viewRail" role="toolbar" aria-label="Camera">
+  <button class="view-btn" data-view="iso" title="Isometric (1)">Iso</button>
+  <button class="view-btn" data-view="front" title="Front (2)">Front</button>
+  <button class="view-btn" data-view="right" title="Right (3)">Right</button>
+  <button class="view-btn" data-view="top" title="Top (4)">Top</button>
+  <div class="v-sep"></div>
+  <button class="btn icon-only" id="btnOrbit" aria-pressed="false" title="Turntable (R)"><i data-icon="orbit"></i></button>
+  <button class="btn icon-only" id="btnShot" title="Save PNG (P)"><i data-icon="camera"></i></button>
+</div>
 
 <!-- Left panel: hierarchy + solid modeling -->
 <aside class="side-panel left glass-strong" id="explorerPanel" aria-label="Hierarchy">
@@ -237,6 +253,13 @@
         <dt>N</dt><dd>Negate (toggle cutter)</dd>
         <dt>Ctrl/Cmd + D</dt><dd>Duplicate</dd>
         <dt>Delete</dt><dd>Remove selected</dd>
+        <dt>Ctrl/Cmd + Z, + Shift</dt><dd>Undo / redo hand edits</dd>
+        <dt>Ctrl/Cmd + A</dt><dd>Select all parts</dd>
+        <dt>H</dt><dd>Hide or show selected</dd>
+        <dt>Arrow keys</dt><dd>Nudge selected (Shift = bigger, Alt = up/down)</dd>
+        <dt>1 / 2 / 3 / 4</dt><dd>Iso / front / right / top view</dd>
+        <dt>R / P</dt><dd>Turntable / save PNG</dd>
+        <dt>Ctrl/Cmd + /</dt><dd>Comment lines in the editor</dd>
         <dt>F / G / W</dt><dd>Frame / grid / wireframe</dd>
         <dt>Esc</dt><dd>Close dialogs</dd>
       </dl>
