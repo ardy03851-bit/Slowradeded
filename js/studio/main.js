@@ -6,6 +6,7 @@ import { initTools } from './tools.js';
 import { initUI } from './ui.js';
 import { addShape, allBounds, docState } from './doc.js';
 import { consumeHandoff, requestHandoff, loadModelPayload } from './io.js';
+import { restoreStudioWorkspace, initStudioWorkspace } from './workspace.js';
 
 async function boot() {
   hydrateIcons();
@@ -25,11 +26,11 @@ async function boot() {
     console.warn('Studio could not open the handed-over model', err);
     toast('Could not open the model from the bench');
   }
-  if (!handoff) {
+  if (handoff) {
+    docState.name = handoff.name.replace(/\.[^.]+$/, '') || 'Bench model';
+  } else if (!(await restoreStudioWorkspace())) {
     docState.name = 'Product block';
     addShape('roundBox');
-  } else {
-    docState.name = handoff.name.replace(/\.[^.]+$/, '') || 'Bench model';
   }
   document.getElementById('studioDocName').value = docState.name;
 
@@ -39,6 +40,7 @@ async function boot() {
     requestRender();
   });
   if (handoff) toast(`Opened ${handoff.name} from the bench`);
+  initStudioWorkspace();
 }
 
 boot();

@@ -537,6 +537,11 @@ export function deleteAll() {
   emitChange('clear');
 }
 
+/** Give every object a fresh id after restoring a saved document, so later objects cannot collide. */
+export function reassignIds() {
+  for (const mesh of docState.objects) mesh.userData = { ...(mesh.userData || {}), uid: `obj_${idCounter++}` };
+}
+
 export function setDetail(detail) {
   docState.detail = Math.max(0.4, Math.min(2, Number(detail) || 1));
 }

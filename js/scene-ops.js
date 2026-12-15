@@ -74,5 +74,6 @@ export function refreshAll() {
   updateSelectionHelper();
   requestRender();
   notify();
+  document.dispatchEvent(new CustomEvent('bench-workspace-change'));
 }
 

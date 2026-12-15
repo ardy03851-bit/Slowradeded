@@ -19,6 +19,9 @@ import { toast } from './toast.js';
 export const HANDOFF_KEY = 'bench.studio.handoff';
 export const RESULT_KEY = 'bench.studio.result';
 export const MAX_HANDOFF = 4_000_000;
+// Storage hand-offs are only meaningful right after the bench opens Studio. Older payloads are
+// leftovers from a previous launch and must not replace the workspace saved since then.
+const HANDOFF_MAX_AGE = 5 * 60 * 1000;
 
 const extOf = (name) => String(name).toLowerCase().split('.').pop();
 
@@ -67,12 +70,21 @@ export async function sendCurrentToBench(name) {
 
 /** Read a model handed over by the bench (once), returning the file name. */
 export async function consumeHandoff() {
+  // Only a bench launch carries the marker. A plain Studio visit restores its saved workspace and
+  // drops any hand-off left behind by an earlier bench session.
+  const fromBench = new URLSearchParams(window.location.search).has('handoff');
+  if (!fromBench) {
+    try { localStorage.removeItem(HANDOFF_KEY); } catch { /* ignore */ }
+    return null;
+  }
   let payload = null;
   try {
     const raw = localStorage.getItem(HANDOFF_KEY);
     if (raw) {
       payload = JSON.parse(raw);
       localStorage.removeItem(HANDOFF_KEY);
+      const at = Number(payload?.at);
+      if (!Number.isFinite(at) || Math.abs(Date.now() - at) > HANDOFF_MAX_AGE) payload = null;
     }
     if (!payload) {
       const res = localStorage.getItem(RESULT_KEY);

@@ -23,6 +23,7 @@ import { loadOptimise, optimiseModel, optimiseReport } from './engine/optimise.j
 import { initModelPanel, syncModelPanel } from './ui/model.js';
 import { initResizeHandles } from './ui/resize-gizmo.js';
 import { initStudioBridge, openStudio } from './ui/studio-bridge.js';
+import { restoreWorkspace, initWorkspacePersistence } from './workspace.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'bench.script.v1';
@@ -372,9 +373,16 @@ syncHistoryButtons();
 let initial = PRESETS.aegis;
 try { initial = localStorage.getItem(STORE_KEY) || initial; } catch { /* ignore */ }
 codeEditor.value = initial;
-await runScript(initial);
-if (initial !== PRESETS.aegis) showToast('Restored your last script');
-await restoreImports();
+// A saved workspace is the real scene, including hand edits and deletions. Only build from the
+// script when there is no workspace yet.
+if (await restoreWorkspace()) {
+  showToast('Restored your workspace');
+} else {
+  await runScript(initial);
+  if (initial !== PRESETS.aegis) showToast('Restored your last script');
+  await restoreImports();
+}
+initWorkspacePersistence();
 
 // Expose for debugging in the console.
 window.bench = { scene, modelRoot, refreshAll, importFiles };

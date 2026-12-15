@@ -44,7 +44,9 @@ function prepare() {
 
 /** Open the Studio editor, carrying the current bench model across. */
 export async function openStudio() {
-  const url = new URL('studio.html', window.location.href).href;
+  // The marker tells Studio this launch may consume a bench hand-off. Opening Studio on its own
+  // must restore the saved workspace instead of picking up a stale payload from an earlier launch.
+  const url = new URL('studio.html?handoff=1', window.location.href).href;
   let win = null;
   try {
     win = window.open(url, '_blank');

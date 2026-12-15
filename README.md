@@ -19,7 +19,8 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - `js/boot.js`, `js/main.js`: entry point and UI wiring
 - `js/render/stage.js`: renderer, lights, grid, bloom, cinematic grade pass, on-demand render loop, nine scenes
 - `js/render/quality.js`: graphics presets (Performance, Balanced, Quality, Studio, Ultra) and fine controls, saved per device
-- `js/engine/`: geometry, materials, scene graph, CSG, script API, extra tools, mesh sculpting (`sculpt.js`), automatic repairs (`autofix.js`), automatic optimisation (`optimise.js`), whole-model resize (`resize.js`), saved imports (`import-store.js`)
+- `js/workspace.js`, `js/studio/workspace.js`: autosave and exact restore of the bench and Studio workspaces
+- `js/engine/`: geometry, materials, scene graph, CSG, script API, extra tools, mesh sculpting (`sculpt.js`), automatic repairs (`autofix.js`), automatic optimisation (`optimise.js`), whole-model resize (`resize.js`), saved imports (`import-store.js`), workspace snapshots (`workspace-store.js`)
 - `js/ui/`: icons, hierarchy tree, inspector, import/export, toasts, actions, the Model panel (`model.js`), the viewport resize handles (`resize-gizmo.js`) and the Studio hand-off (`studio-bridge.js`)
 - `studio.html`, `css/studio.css`, `js/studio/`: the Studio editor — its own page, viewport, shape library, material library, document history, pointer tools and export/import
 - `js/data/`: demo presets and the AI spec loader
@@ -43,6 +44,7 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - Duplicate (Ctrl/Cmd+D), mirror, ground, frame (F), wireframe (W), delete
 - Import of GLB, GLTF, FBX, OBJ, STL, PLY, DAE, 3MF and JSON project or script files, by picker or drag and drop; textured and skinned assets keep their materials. Drop textures along with the model (OBJ + MTL + images, glTF + BIN + images, FBX + images) and they are matched by file name, decoded as sRGB where they carry colour, and filtered with the GPU's maximum anisotropy so they stay sharp. Export to GLB, GLTF, OBJ, STL, PLY, a project bundle, the script or a PNG (negative cutters are not exported)
 - Imported models are saved on the device as self-contained GLBs (`bench.imports.v1`), so they come back after a reload or a script rebuild with the same materials, textures and transforms. Deleting one from the scene forgets its saved copy, Clear scene forgets them all, and a project bundle carries them along
+- The whole bench workspace autosaves to IndexedDB and comes back exactly as you left it: imported and edited models, transforms, materials, lights and deletions. It restores the scene itself rather than re-running the last script, so a deleted demo model stays deleted and an intentionally empty workspace stays empty
 - Hierarchy with kind and material icons, collapsible groups, per-part visibility toggles and a filter
 - Animations keep working with iOS Reduce Motion on; a top-bar toggle switches to gentle motion (fades only). Tuned for iPad (44 px touch targets, 16 px inputs)
 - Mesh sculpting for AIs: brushes (grab, inflate, pinch, flatten, smooth, noise), deformers (twist, bend, taper, wave, shear, spherify, displace, thicken, subdivide), creators (blob, surface, heightfield, mesh, sdf, metaballs), chainable on any part
@@ -65,6 +67,7 @@ Open it from the dock's Studio button, or from Open in Studio in the Model panel
 - Solid tools: union, cut and intersect through three-bvh-csg; weld vertices; reduce triangles to half with a shape-preservation check; array in a line or a ring
 - Full undo / redo history for every edit, a scene list with per-object visibility, and duplicate, hide and delete actions
 - Imports GLB, GLTF, OBJ, STL and PLY; exports GLB, OBJ and STL; Send to Bench posts the model straight back into the main editor, where it arrives as a normal import
+- Your Studio document autosaves too: shapes, imports, names, transforms, materials and deletions come back after a reload, and an intentionally empty document stays empty. Launching Studio from the bench still opens the bench model; opening Studio on its own restores your saved document
 - Its own layout for iPad and desktop: a bottom rail and dock on touch widths, side panels on desktop, 40 px targets throughout
 
 ## Workflow extras
