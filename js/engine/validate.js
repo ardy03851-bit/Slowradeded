@@ -15,8 +15,11 @@ const KNOWN_KEYS = new Set([
   'startAngle', 'endAngle', 'alignToCenter', 'gap', 'spacing', 'cols', 'rows', 'layers', 'jitter', 'seed', 'shape',
   'wireframe', 'log', 'tolerance', 'keep', 'normalize', 'points', 'curve', 'rotate', 'offset', 'ground', 'dx', 'dy', 'dz',
   'innerColor', 'outerColor', 'from', 'to', 'by', 'mirror', 'copies', 'flat', 'cap', 'caps', 'capped', 'top', 'bottom',
+  'blend', 'uSteps', 'vSteps', 'closeU', 'closeV', 'res', 'level', 'bounds', 'base', 'double', 'vertices', 'triangles', 'maxTriangles', 'levels', 'iterations', 'amount',
   'face', 'faces', 'diameter', 'major', 'minor', 'sweep', 'edge', 'edges', 'chamfer', 'fillet', 'smooth', 'lift',
 ]);
+
+const ALIASES = { colour: 'color', position: 'pos', rotation: 'rot', dimensions: 'size', materialType: 'mat' };
 
 /** Issues collected since the last drainIssues() call. */
 const issues = [];
@@ -48,6 +51,10 @@ const isVec = (v, n) => Array.isArray(v) && v.length === n && v.every(x => Numbe
 /** Check one shape-creation call. `kind` is the shape name used in messages. */
 export function validateOptions(kind, opts) {
   if (!opts || typeof opts !== 'object' || Array.isArray(opts)) return;
+  for (const [bad, good] of Object.entries(ALIASES)) {
+    if (opts[bad] !== undefined && opts[good] === undefined) { opts[good] = opts[bad]; delete opts[bad]; reportIssue(`${kind}: auto-fixed option "${bad}" to "${good}".`); }
+  }
+  if (typeof opts.color === 'string' && /^[0-9a-f]{6}$/i.test(opts.color)) { reportIssue(`${kind}: auto-fixed color "${opts.color}" to "#${opts.color}".`); opts.color = '#' + opts.color; }
   for (const key of Object.keys(opts)) {
     if (KNOWN_KEYS.has(key) || opts[key] === undefined) continue;
     const s = suggest(key, KNOWN_KEYS);

@@ -114,3 +114,14 @@ test('chained part methods work (part.subtract / part.union / part.intersect)', 
   const r = api.box({ size: 2 }).subtract(api.sphere({ radius: 0.5 }));
   assert.ok(api.volume(r) < 8);
 });
+
+test('CSG results keep their world position when the inputs are off-origin', () => {
+  const api = freshApi();
+  const a = api.box({ size: 1, pos: [3, 5, -2] });
+  const cut = api.box({ size: 0.4, pos: [3.5, 5.5, -2] });
+  const r = api.subtract(a, [cut]);
+  const b = api.bounds(r);
+  assert.ok(Math.abs(b.center[0] - 3) < 0.2 && Math.abs(b.center[1] - 5) < 0.2 && Math.abs(b.center[2] + 2) < 0.2, b.center.join(','));
+  const u = api.union([api.box({ size: 1, pos: [10, 1, 0] }), api.box({ size: 1, pos: [10.8, 1, 0] })]);
+  assert.ok(Math.abs(api.bounds(u).center[0] - 10.4) < 0.01);
+});

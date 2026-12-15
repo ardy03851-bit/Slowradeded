@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { freshApi, AsyncFunction } from './helpers.js';
+import { drainIssues } from '../js/engine/validate.js';
 
 const spec = readFileSync(join(import.meta.dirname, '..', 'assets', 'ai-3d-modeling-spec.txt'), 'utf8');
 const examples = [...spec.matchAll(/\/\/ ---- EXAMPLE: ([^\n]+?) ----\n([\s\S]*?)\/\/ ---- END EXAMPLE ----/g)]
@@ -15,10 +16,12 @@ test('the spec ships at least two runnable examples', () => {
 for (const ex of examples) {
   test(`spec example "${ex.name}" runs cleanly and passes check()`, async () => {
     const api = freshApi();
+    drainIssues();
     const fn = new AsyncFunction(...Object.keys(api), ex.code);
     await fn(...Object.values(api));
     const warnings = api.check({ log: false });
     assert.deepEqual(warnings, [], warnings.join('\n'));
+    assert.deepEqual(drainIssues(), []);
     assert.ok(api.all().length > 0);
   });
 }
@@ -33,7 +36,7 @@ test('every documented helper exists in the script API', () => {
 });
 
 test('spec states the key placement and colour rules', () => {
-  for (const phrase of ['READ FIRST', 'place(part', 'NEON IS A LIGHT', 'check()', 'anchor: \'bottom\'']) {
+  for (const phrase of ['READ FIRST', 'place(part', 'neon is a light source', 'check()', 'anchor: \'bottom\'', 'autofix: off', 'MESH SCULPTING']) {
     assert.ok(spec.includes(phrase), phrase);
   }
 });

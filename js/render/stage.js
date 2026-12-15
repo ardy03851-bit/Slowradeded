@@ -139,7 +139,7 @@ studioGrid.position.y = 0.0005;
 scene.add(studioGrid);
 
 // Post-Processing with WebGL2 MSAA + Selective UnrealBloom for Neon
-const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+export const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
   type: THREE.HalfFloatType,
   samples: 4,
 });
@@ -225,8 +225,80 @@ export const ENV_PRESETS = {
     gridColor: 0x7cb4ff,
     gridOpacity: 0.08,
   },
+  studio: {
+    label: 'Studio',
+    bg: 0x2b2f36,
+    fog: [0x2b2f36, 26, 100],
+    key: [0xfff8f0, 1.7],
+    fill: [0xb8c8e0, 0.9],
+    rim: [0xffffff, 0.8],
+    hemi: [0xdfe6f2, 0x23262d, 0.55],
+    envIntensity: 1.0,
+    exposure: 0.98,
+    shadowOpacity: 0.38,
+    gridColor: 0xffffff,
+    gridOpacity: 0.07,
+  },
+  daylight: {
+    label: 'Daylight',
+    bg: 0xaeb9c6,
+    fog: [0xaeb9c6, 30, 120],
+    key: [0xfff4e2, 1.6],
+    fill: [0xc6d8f2, 0.8],
+    rim: [0xffffff, 0.5],
+    hemi: [0xdce9fb, 0x8a8f86, 0.62],
+    envIntensity: 1.0,
+    exposure: 0.92,
+    shadowOpacity: 0.3,
+    gridColor: 0x2a3340,
+    gridOpacity: 0.07,
+  },
+  golden: {
+    label: 'Golden Hour',
+    bg: 0x2a211f,
+    fog: [0x2a211f, 24, 100],
+    key: [0xffb06b, 2.1],
+    fill: [0x6f86c4, 0.6],
+    rim: [0xffd9a8, 1.0],
+    hemi: [0xffd2a1, 0x1d1618, 0.5],
+    envIntensity: 0.85,
+    exposure: 0.96,
+    shadowOpacity: 0.5,
+    gridColor: 0xffc79a,
+    gridOpacity: 0.07,
+  },
+  blueprint: {
+    label: 'Blueprint',
+    bg: 0x0f2540,
+    fog: [0x0f2540, 26, 100],
+    key: [0xd8ecff, 1.5],
+    fill: [0x4f8ad6, 0.8],
+    rim: [0x9fd0ff, 0.9],
+    hemi: [0x9cc6f2, 0x0a1a2e, 0.5],
+    envIntensity: 0.8,
+    exposure: 1.0,
+    shadowOpacity: 0.35,
+    gridColor: 0x8fc4ff,
+    gridOpacity: 0.2,
+  },
+  showroom: {
+    label: 'Showroom',
+    bg: 0xe3e6eb,
+    fog: [0xe3e6eb, 34, 130],
+    key: [0xffffff, 1.2],
+    fill: [0xf0f4ff, 0.9],
+    rim: [0xffffff, 0.7],
+    hemi: [0xffffff, 0xb4bac4, 0.6],
+    envIntensity: 0.9,
+    exposure: 0.9,
+    shadowOpacity: 0.18,
+    gridColor: 0x1e293b,
+    gridOpacity: 0.05,
+  },
 };
-export const ENV_ORDER = ['obsidian', 'gallery', 'dusk', 'void'];
+export const ENV_ORDER = ['obsidian', 'studio', 'gallery', 'showroom', 'daylight', 'golden', 'dusk', 'blueprint', 'void'];
+/** Multipliers owned by the Graphics settings; scenes stay independent of them. */
+export const tuning = { exposure: 1, env: 1, gridOpacity: 1 };
 export const view = { env: 'obsidian', bloom: true, grid: true, wire: false };
 // Global calming factors: studio rigs are intentionally dim so models keep their shading.
 const LIGHT_SCALE = 0.7, ENV_SCALE = 0.9, EXPOSURE_SCALE = 0.92;
@@ -247,12 +319,12 @@ export function applyEnv(name) {
   hemiLight.color.setHex(p.hemi[0]);
   hemiLight.groundColor.setHex(p.hemi[1]);
   hemiLight.intensity = p.hemi[2] * LIGHT_SCALE;
-  scene.environmentIntensity = p.envIntensity * ENV_SCALE;
-  renderer.toneMappingExposure = p.exposure * EXPOSURE_SCALE;
+  scene.environmentIntensity = p.envIntensity * ENV_SCALE * tuning.env;
+  renderer.toneMappingExposure = p.exposure * EXPOSURE_SCALE * tuning.exposure;
   shadowFloor.material.opacity = p.shadowOpacity;
   gridMat.uniforms.uColorMinor.value.setHex(p.gridColor);
   gridMat.uniforms.uColorMajor.value.setHex(p.gridColor);
-  gridMat.uniforms.uOpacity.value = p.gridOpacity;
+  gridMat.uniforms.uOpacity.value = Math.min(1, p.gridOpacity * tuning.gridOpacity);
   hooks.onEnv(p.label);
 }
 applyEnv('obsidian');

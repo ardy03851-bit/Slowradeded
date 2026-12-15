@@ -1,3 +1,4 @@
+import { sculptAPI } from './sculpt.js';
 import { reportIssue } from './validate.js';
 import * as THREE from 'three';
 import {
@@ -438,6 +439,7 @@ export function createScriptAPI(host) {
     // --- SCENE, CAMERA & LIGHTING ---
     clear: () => host.clear(),
     env: (name) => host.env(name),
+    graphics: (opts) => host.graphics?.(opts),
     camera: (o = {}) => host.camera(o),
     frameAll: () => host.frameAll(),
     light: (o = {}) => host.light(o),
@@ -447,7 +449,7 @@ export function createScriptAPI(host) {
     yieldFrame: () => new Promise(r => requestAnimationFrame(r)),
     THREE,
   };
-  Object.assign(api, createExtraTools(api));
+  Object.assign(api, createExtraTools(api), sculptAPI());
   return api;
 }
 

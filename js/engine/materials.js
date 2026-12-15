@@ -80,7 +80,7 @@ export function createMaterial(matType = 'plastic', colorVal = '#d8dee9', opts =
     case 'fabric':
       mat = new THREE.MeshPhysicalMaterial({
         ...common, metalness: 0.0, roughness: rough(0.85), envMapIntensity: 0.4,
-        sheen: 1.0, sheenRoughness: 0.45, sheenColor: col.clone().lerp(new THREE.Color('#ffffff'), 0.55),
+        sheen: 0.8, sheenRoughness: 0.5, sheenColor: col.clone().lerp(new THREE.Color('#ffffff'), 0.28),
       });
       break;
     case 'pearl':

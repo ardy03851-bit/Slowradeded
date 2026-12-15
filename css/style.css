@@ -888,3 +888,10 @@ html[data-motion="gentle"] .tree-chev svg { transition: none; }
 html[data-motion="gentle"] .modal-card { transform: none !important; }
 html[data-motion="gentle"] .toast, html[data-motion="gentle"] .toast.show { transform: translateX(-50%) !important; }
 @keyframes loader-fade { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+.gfx-h { margin: 18px 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+.gfx-scenes { grid-template-columns: repeat(3, 1fr); }
+.gfx-tones { grid-template-columns: repeat(4, 1fr); }
+.io-card.active { border-color: rgba(124, 180, 255, 0.5); background: var(--accent-soft); }
+#graphicsBody .range-row label { width: 120px; }
+#graphicsBody .range-val { width: 44px; }

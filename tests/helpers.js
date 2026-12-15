@@ -7,6 +7,7 @@ export const logs = [];
 export const stubHost = {
   clear: () => clearAll(),
   env: () => {},
+  graphics: () => true,
   camera: () => {},
   frameAll: () => {},
   light: () => ({}),

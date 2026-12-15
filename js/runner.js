@@ -1,8 +1,10 @@
 import { drainIssues, cleanScript } from './engine/validate.js';
+import { compileWithFixes, autoFixScene } from './engine/autofix.js';
 import * as THREE from 'three';
 import { createScriptAPI } from './engine/script-api.js';
 import { clearScene, refreshAll } from './scene-ops.js';
 import { camera, controls, userLightsRoot, applyEnv, frameObject, view } from './render/stage.js';
+import { setGraphics } from './render/quality.js';
 import { modelRoot } from './engine/scene-graph.js';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
@@ -22,6 +24,7 @@ export function appendConsole(msg, cls = '') {
 const host = {
   clear: clearScene,
   env: applyEnv,
+  graphics: setGraphics,
   frameAll: () => frameObject(modelRoot),
   view(o = {}) {
     const map = { bloom: ['btnBloom', 'bloom'], grid: ['btnGrid', 'grid'], wireframe: ['btnWire', 'wire'] };
@@ -57,8 +60,16 @@ export async function runScript(code, { append = false } = {}) {
   try {
     drainIssues();
     const api = createScriptAPI(host);
-    const fn = new AsyncFunction(...Object.keys(api), code);
-    await fn(...Object.values(api));
+    await new Promise(r => requestAnimationFrame(() => r()));
+    const compiled = compileWithFixes(AsyncFunction, Object.keys(api), code);
+    for (const n of compiled.notes) appendConsole(`Auto-fix: ${n}`, 'warn');
+    code = compiled.code;
+    await compiled.fn(...Object.values(api));
+    if (!/autofix:\s*off/i.test(code)) {
+      const fixes = autoFixScene();
+      for (const n of fixes) appendConsole(`Auto-fix: ${n}`, 'warn');
+      if (fixes.scaled) host.frameAll();
+    }
     statusDot.className = 'stat-dot';
     appendConsole(`Executed cleanly in ${(performance.now() - t0).toFixed(1)} ms.`, 'ok');
     // Self-check: surface the mistakes that make generated models look broken.

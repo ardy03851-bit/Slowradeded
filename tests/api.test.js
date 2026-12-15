@@ -172,9 +172,9 @@ import { drainIssues } from '../js/engine/validate.js';
 test('validator flags typos, unknown materials and bad vectors without throwing', () => {
   const api = freshApi();
   drainIssues();
-  api.box({ colour: '#fff', mat: 'metall', pos: [1, 2], size: 'big' });
+  api.box({ colr: '#fff', mat: 'metall', pos: [1, 2], size: 'big' });
   const msgs = drainIssues().join('\n');
-  assert.match(msgs, /unknown option "colour" is ignored \(did you mean "color"/);
+  assert.match(msgs, /unknown option "colr" is ignored \(did you mean "color"/);
   assert.match(msgs, /did you mean "metal"/);
   assert.match(msgs, /pos must be \[x, y, z\]/);
   assert.match(msgs, /size must be/);

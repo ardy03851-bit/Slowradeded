@@ -63,6 +63,9 @@ export function collectWorldBrushes(node) {
 
 function finalizeCSGMesh(resultBrush, sourceObjects, kind, opts = {}) {
   const geom = ensureCSGReady(resultBrush.geometry);
+  // The evaluator returns geometry in the local frame of the first brush: bake that transform so the result keeps its world position.
+  resultBrush.updateMatrixWorld(true);
+  geom.applyMatrix4(resultBrush.matrixWorld);
   // Recenter geometry around its bounding-box center so inspector transforms are clean!
   geom.computeBoundingBox();
   const center = new THREE.Vector3();

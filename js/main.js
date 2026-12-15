@@ -7,6 +7,7 @@ import {
   frameObject, updateSelectionHelper, startLoop,
 } from './render/stage.js';
 import { settings } from './engine/materials.js';
+import { loadGraphics, buildGraphicsUI } from './render/quality.js';
 import { onChange, lastSelected, setSelection, toggleSelection } from './state.js';
 import { clearScene, refreshAll } from './scene-ops.js';
 import { runScript, appendConsole } from './runner.js';
@@ -22,8 +23,11 @@ const STORE_KEY = 'bench.script.v1';
 hydrateIcons();
 
 /* ---------- Reactive UI: any state change redraws the panels ---------- */
-hooks.onEnv = (label) => { $('envLabel').textContent = label; };
+let syncGraphics = null;
+hooks.onEnv = (label) => { $('envLabel').textContent = label; syncGraphics?.(); };
 applyEnv(view.env);
+syncGraphics = buildGraphicsUI($('graphicsBody'));
+loadGraphics();
 onChange(() => { renderTree(); renderInspector(); updateSelectionHelper(); });
 
 /* ---------- Panels & modals ---------- */
@@ -39,7 +43,7 @@ function togglePanel(key, force) {
   p.btn.classList.toggle('active', next);
   p.btn.setAttribute('aria-expanded', String(next));
 }
-const modals = ['ioModal', 'specModal', 'helpModal'];
+const modals = ['ioModal', 'specModal', 'helpModal', 'graphicsModal'];
 function closeModals() { modals.forEach(id => $(id).classList.remove('open')); closeShapeMenu(); }
 function openModal(id) { closeModals(); $(id).classList.add('open'); }
 
@@ -54,8 +58,9 @@ $('btnExpandCmd').addEventListener('click', () => $('cmdDrawer').classList.toggl
 
 $('dockIO').addEventListener('click', () => openModal('ioModal'));
 $('dockSpec').addEventListener('click', () => { $('specPreview').value = AI_SPEC.text; openModal('specModal'); });
+$('btnGraphics').addEventListener('click', () => openModal('graphicsModal'));
 $('btnHelp').addEventListener('click', () => openModal('helpModal'));
-for (const [btn, id] of [['btnCloseIO', 'ioModal'], ['btnCloseSpec', 'specModal'], ['btnCloseHelp', 'helpModal']]) {
+for (const [btn, id] of [['btnCloseIO', 'ioModal'], ['btnCloseSpec', 'specModal'], ['btnCloseHelp', 'helpModal'], ['btnCloseGraphics', 'graphicsModal']]) {
   $(btn).addEventListener('click', closeModals);
   $(id).addEventListener('click', e => { if (e.target.id === id) closeModals(); });
 }

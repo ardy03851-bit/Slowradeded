@@ -17,8 +17,9 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 
 - `index.html`, `css/style.css`: layout and theme (calm, low-bloom palette)
 - `js/boot.js`, `js/main.js`: entry point and UI wiring
-- `js/render/stage.js`: renderer, lights, grid, bloom, environments
-- `js/engine/`: geometry, materials, scene graph, CSG, script API, extra tools
+- `js/render/stage.js`: renderer, lights, grid, bloom, nine scenes
+- `js/render/quality.js`: graphics presets (Performance, Balanced, Quality, Studio) and fine controls, saved per device
+- `js/engine/`: geometry, materials, scene graph, CSG, script API, extra tools, mesh sculpting (`sculpt.js`), automatic repairs (`autofix.js`)
 - `js/ui/`: icons, hierarchy tree, inspector, import/export, toasts, actions
 - `js/data/`: demo presets and the AI spec loader
 - `assets/`: favicons, manifest icons, `ai-3d-modeling-spec.txt`
@@ -40,4 +41,8 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - Import/export of models (negative cutters are not exported)
 - Hierarchy with kind and material icons, collapsible groups, per-part visibility toggles and a filter
 - Animations keep working with iOS Reduce Motion on; a top-bar toggle switches to gentle motion (fades only). Tuned for iPad (44 px touch targets, 16 px inputs)
-- Spec file for AI assistants (`assets/ai-3d-modeling-spec.txt`): rules, placement workflow, palettes, scale chart and two worked examples that the test suite runs
+- Mesh sculpting for AIs: brushes (grab, inflate, pinch, flatten, smooth, noise), deformers (twist, bend, taper, wave, shear, spherify, displace, thicken, subdivide), creators (blob, surface, heightfield, mesh, sdf, metaballs), chainable on any part
+- Automatic repairs, logged as `Auto-fix:` lines: variables named like a tool are renamed, option typos corrected, tiny models scaled up, small gaps snapped, the model grounded. Start a script with `// autofix: off` to disable
+- Scripts have no length limit; fenced code blocks and `javascript` labels are stripped when pasted
+- Graphics modal with four presets and detailed controls (resolution, antialiasing, shadows, glass quality, bloom, tone mapping, exposure); scenes: obsidian, studio, gallery, showroom, daylight, golden, dusk, blueprint, void
+- Spec file for AI assistants (`assets/ai-3d-modeling-spec.txt`): API reference only (output format, shapes, materials, CSG, sculpting, scenes) with three worked examples that the test suite runs

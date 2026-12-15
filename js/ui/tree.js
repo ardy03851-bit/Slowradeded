@@ -14,7 +14,7 @@ const KIND_ICON = {
   Cylinder: 'cylinder', Cone: 'cone', Capsule: 'capsule', Torus: 'torus', Ring: 'ring', Prism: 'prism',
   Pyramid: 'pyramid', Arch: 'arch', Extrude: 'extrude', Lathe: 'lathe', Pipe: 'pipe', Loft: 'pipe',
   Gear: 'gear', Star: 'star', Stairs: 'stairs', Helix: 'helix', Polyhedron: 'polyhedron', Truss: 'grid',
-  Group: 'group', Union: 'union', Subtract: 'subtract', Intersect: 'intersect', Hollow: 'hollow',
+  Group: 'group', Union: 'union', Subtract: 'subtract', Intersect: 'intersect', Hollow: 'hollow', Sculpt: 'sculpt',
 };
 const MAT_ICON = { neon: 'neon', metal: 'metal', glass: 'glass', plastic: 'plastic', brushed: 'brushed', rubber: 'rubber', fabric: 'fabric', pearl: 'pearl', frosted: 'frosted' };
 
