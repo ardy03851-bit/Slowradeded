@@ -225,6 +225,175 @@ export function createExtraTools(api) {
       return part;
     },
 
+    // ---------- Placement ----------
+    /**
+     * One call for the three things AIs get wrong most: sitting a part on another, putting it
+     * beside another, and tucking it inside another.
+     *   place(part, { on: base })                       // rests on top of base, centred
+     *   place(part, { on: base, face: 'front' })        // against a face of base
+     *   place(part, { nextTo: other, side: 'right', gap: 0.05 })
+     *   place(part, { inside: box, align: 'bottom' })   // centred in box (optionally at its bottom/top)
+     *   place(part, { ground: true })                   // lowest point on y = 0
+     *   place(part, { at: [x, y, z], anchor: 'bottom' })// bounding-box anchor at a world point
+     * Extra keys: offset [x,y,z] (added last), gap, center (false keeps the original x/z when using `on`).
+     */
+    place(part, o = {}) {
+      const h = getHandle(unwrap(part)) || part;
+      const off = o.offset || [0, 0, 0];
+      if (o.on) {
+        const tgt = unwrap(o.on);
+        const face = o.face || 'top';
+        if (o.center !== false) {
+          const ax = ['top', 'bottom'].includes(String(face).toLowerCase()) ? 'xz' : ['left', 'right', '+x', '-x'].includes(String(face).toLowerCase()) ? 'yz' : 'xy';
+          h.align(tgt, ax, 'center');
+        }
+        h.placeOn(tgt, face, o.gap ?? 0);
+      } else if (o.nextTo) {
+        h.nextTo(o.nextTo, o.side || 'right', o.gap ?? 0, o.align || 'center');
+      } else if (o.inside) {
+        const t = computeWorldBounds(unwrap(o.inside));
+        const s = computeWorldBounds(unwrap(part));
+        const d = [t.center[0] - s.center[0], t.center[1] - s.center[1], t.center[2] - s.center[2]];
+        const al = String(o.align || 'center').toLowerCase();
+        if (al === 'bottom') d[1] = t.min[1] - s.min[1] + (o.gap ?? 0);
+        else if (al === 'top') d[1] = t.max[1] - s.max[1] - (o.gap ?? 0);
+        h.move(d[0], d[1], d[2]);
+      } else if (o.at) {
+        const s = computeWorldBounds(unwrap(part));
+        const a = String(o.anchor || 'center').toLowerCase();
+        const ref = [...s.center];
+        if (a === 'bottom') ref[1] = s.min[1]; else if (a === 'top') ref[1] = s.max[1];
+        else if (a === 'left') ref[0] = s.min[0]; else if (a === 'right') ref[0] = s.max[0];
+        else if (a === 'back') ref[2] = s.min[2]; else if (a === 'front') ref[2] = s.max[2];
+        h.move(o.at[0] - ref[0], o.at[1] - ref[1], o.at[2] - ref[2]);
+      }
+      if (o.ground) h.onGround(false);
+      if (off[0] || off[1] || off[2]) h.move(off[0], off[1], off[2]);
+      return h;
+    },
+
+    /** Drop every top-level part (or the given list) so the lowest point rests on y = 0, keeping relative positions. */
+    groundAll(parts) {
+      const list = parts ? asList(parts) : tools.all();
+      let low = Infinity;
+      for (const p of list) low = Math.min(low, computeWorldBounds(p).min[1]);
+      if (!Number.isFinite(low)) return list;
+      for (const p of list) p.move(0, -low, 0);
+      return list;
+    },
+
+    /** Bounding box of a part or group: { min, max, size, center } (world space). */
+    bounds(part) { return computeWorldBounds(part); },
+
+    // ---------- Detailing ----------
+    /**
+     * Cut a row of slots (vents / grilles) into a part.
+     * vents(part, { count:6, width:0.5, height:0.04, spacing:0.09, face:'front', depth:0.2 })
+     * face: front/back (z), left/right (x), top/bottom (y). Slots are centred on the face.
+     */
+    vents(part, o = {}) {
+      const b = computeWorldBounds(part);
+      const face = String(o.face || 'front').toLowerCase();
+      const count = Math.max(1, Math.round(o.count ?? 5));
+      const sp = o.spacing ?? 0.08;
+      const w = o.width ?? Math.min(...b.size.filter((v, i) => i !== (face === 'front' || face === 'back' ? 2 : face === 'left' || face === 'right' ? 0 : 1))) * 0.6;
+      const th = o.height ?? sp * 0.45;
+      const depth = o.depth ?? 0.15;
+      const cutters = [];
+      for (let i = 0; i < count; i++) {
+        const off = (i - (count - 1) / 2) * sp;
+        let size, pos;
+        if (face === 'front' || face === 'back') {
+          const z = face === 'front' ? b.max[2] - depth / 2 + 0.01 : b.min[2] + depth / 2 - 0.01;
+          size = [w, th, depth]; pos = [b.center[0], b.center[1] + off, z];
+        } else if (face === 'left' || face === 'right') {
+          const x = face === 'right' ? b.max[0] - depth / 2 + 0.01 : b.min[0] + depth / 2 - 0.01;
+          size = [depth, th, w]; pos = [x, b.center[1] + off, b.center[2]];
+        } else {
+          const y = face === 'top' ? b.max[1] - depth / 2 + 0.01 : b.min[1] + depth / 2 - 0.01;
+          size = [w, depth, th]; pos = [b.center[0], y, b.center[2] + off];
+        }
+        cutters.push(api.box({ size, pos, name: 'VentCutter' }));
+      }
+      return subtractAPI(part, cutters, { name: o.name });
+    },
+
+    /**
+     * Grid of small round-head rivets/screws over a face of a part (added to a group, nothing is cut).
+     * rivets(part, { face:'top', rows:2, cols:4, radius:0.02, inset:0.08, mat:'metal', color:'#9aa3b2' })
+     */
+    rivets(part, o = {}) {
+      const b = computeWorldBounds(part);
+      const face = String(o.face || 'top').toLowerCase();
+      const rows = Math.max(1, Math.round(o.rows ?? 2)), cols = Math.max(1, Math.round(o.cols ?? 4));
+      const r = o.radius ?? 0.02, inset = o.inset ?? 0.08;
+      const axisU = face === 'left' || face === 'right' ? 2 : 0;
+      const axisV = face === 'top' || face === 'bottom' ? 2 : 1;
+      const out = [];
+      for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+        const u = cols > 1 ? b.min[axisU] + inset + (b.size[axisU] - 2 * inset) * i / (cols - 1) : b.center[axisU];
+        const v = rows > 1 ? b.min[axisV] + inset + (b.size[axisV] - 2 * inset) * j / (rows - 1) : b.center[axisV];
+        const pos = [b.center[0], b.center[1], b.center[2]];
+        pos[axisU] = u; pos[axisV] = v;
+        const fi = { top: [1, b.max[1]], bottom: [1, b.min[1]], right: [0, b.max[0]], left: [0, b.min[0]], front: [2, b.max[2]], back: [2, b.min[2]] }[face];
+        if (!fi) throw new Error(`rivets(): unknown face "${face}".`);
+        pos[fi[0]] = fi[1];
+        out.push(api.sphere({ radius: r, segments: 10, pos, scale: [1, 1, 1], mat: o.mat || 'metal', color: o.color || '#9aa3b2', name: 'Rivet' }));
+      }
+      return api.group(o.name || 'Rivets', out, { parent: o.parent });
+    },
+
+    // ---------- Self-check ----------
+    /**
+     * Inspect the whole scene for the mistakes that make AI models look broken and return a list of
+     * plain-English warnings: parts below the floor, floating parts, near-duplicates (z-fighting),
+     * absurd sizes, an overused neon material. Scripts get this automatically after they run.
+     */
+    check(o = {}) {
+      const warnings = [];
+      const tops = modelRoot.children.filter(c => !c.userData?.isNegative);
+      const eps = o.tolerance ?? 0.03;
+      const rows = tops.map(c => ({ c, b: computeWorldBounds(c) }));
+      for (const { c, b } of rows) {
+        const name = c.name || c.userData?.kind || 'part';
+        if (b.size.some(v => !Number.isFinite(v))) { warnings.push(`"${name}" has invalid (NaN) geometry - check its size/pos values.`); continue; }
+        if (b.min[1] < -0.02 && !o.allowUnderground) warnings.push(`"${name}" sinks ${(-b.min[1]).toFixed(2)} below the floor (y=0). Use anchor:'bottom' or place(part,{ground:true}).`);
+        if (Math.max(...b.size) > 120) warnings.push(`"${name}" is huge (${Math.max(...b.size).toFixed(0)} units). Units are metres.`);
+        if (Math.max(...b.size) < 0.004) warnings.push(`"${name}" is microscopic (${Math.max(...b.size).toExponential(1)}). Units are metres.`);
+      }
+      if (rows.length > 1) {
+        const touches = (a, bb) => [0, 1, 2].every(k => a.min[k] <= bb.max[k] + eps && a.max[k] >= bb.min[k] - eps);
+        for (const r of rows) {
+          if (!rows.some(q => q !== r && touches(r.b, q.b))) warnings.push(`"${r.c.name || r.c.userData?.kind}" floats: it does not touch anything else. Use place(part,{on:other}) or nextTo().`);
+        }
+        for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) {
+          const a = rows[i].b, b = rows[j].b;
+          if (a.size.every((v, k) => Math.abs(v - b.size[k]) < 1e-3 && Math.abs(a.center[k] - b.center[k]) < 1e-3) && a.size[0] > 0) {
+            warnings.push(`"${rows[i].c.name}" and "${rows[j].c.name}" occupy the same space (surfaces will flicker).`);
+          }
+        }
+      }
+      let meshes = 0, neon = 0;
+      for (const { c } of rows) c.traverse(m => { if (m.isMesh) { meshes++; const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (mt?.userData?.matType === 'neon') neon++; } });
+      if (meshes >= 6 && neon / meshes > 0.35) warnings.push('More than a third of the parts are neon. Use neon only for small accents so it reads as light.');
+      const unique = [...new Set(warnings)].slice(0, o.max ?? 12);
+      if (o.log !== false) for (const w of unique) api.log?.(`Check: ${w}`);
+      return unique;
+    },
+
+    /** Indented text outline of the scene (names, kinds, sizes) - handy for logging your own model. */
+    outline(node) {
+      const lines = [];
+      const walk = (o, d) => {
+        const b = computeWorldBounds(o);
+        const sz = b.size.map(v => +v.toFixed(2)).join('x');
+        lines.push(`${'  '.repeat(d)}${o.name || o.userData?.kind || 'node'} [${o.userData?.kind || 'Group'}] ${sz} @ ${b.center.map(v => +v.toFixed(2)).join(',')}`);
+        o.children.forEach(ch => walk(ch, d + 1));
+      };
+      if (node) walk(unwrap(node), 0); else modelRoot.children.forEach(c => walk(c, 0));
+      return lines.join('\n');
+    },
+
     // ---------- Inspection ----------
     find(name) {
       const test = name instanceof RegExp ? (n) => name.test(n) : (n) => n === name;

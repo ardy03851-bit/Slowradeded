@@ -4,6 +4,8 @@ import * as THREE from 'three';
 export const DEFAULT_GLOW = 1.4;
 export const clampGlow = (g) => Math.min(4, Math.max(0.2, Number(g) || DEFAULT_GLOW));
 
+// Emissive gain so neon clears the bloom threshold while lit surfaces never do.
+export const NEON_GAIN = 1.35;
 export const settings = { wireframe: false };
 
 export const VALID_MATERIALS = ['plastic', 'metal', 'neon', 'glass'];
@@ -41,7 +43,7 @@ export function createMaterial(matType = 'plastic', colorVal = '#d8dee9', opts =
     mat = new THREE.MeshStandardMaterial({
       color: col,
       emissive: col.clone(),
-      emissiveIntensity: glow,
+      emissiveIntensity: glow * NEON_GAIN,
       roughness: 0.15,
       metalness: 0.0,
       toneMapped: true,

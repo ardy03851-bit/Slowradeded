@@ -52,6 +52,10 @@ export async function runScript(code, { append = false } = {}) {
     await fn(...Object.values(api));
     statusDot.className = 'stat-dot';
     appendConsole(`Executed cleanly in ${(performance.now() - t0).toFixed(1)} ms.`, 'ok');
+    // Self-check: surface the mistakes that make generated models look broken.
+    try {
+      for (const w of api.check({ log: false })) appendConsole(`Check: ${w}`, 'warn');
+    } catch (e) { console.warn('check() failed', e); }
   } catch (err) {
     statusDot.className = 'stat-dot err';
     appendConsole(`Error: ${err.message}`, 'err');

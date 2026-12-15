@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createMaterial, normalizeMatType } from './materials.js';
+import { createMaterial, normalizeMatType, clampGlow, NEON_GAIN } from './materials.js';
 import { ensureCSGReady } from './geometry.js';
 import { negateAPI, unionAPI, subtractAPI, intersectAPI, hollowAPI, separateAPI } from './csg.js';
 
@@ -143,6 +143,51 @@ export class NodeHandle {
     const dz = a.includes('z') ? tb[pick][2] - sb[pick][2] : 0;
     return this.move(dx, dy, dz);
   }
+  /** World-space size [w, h, d] of the bounding box. */
+  size() { return computeWorldBounds(this._obj).size; }
+  /** World-space centre [x, y, z] of the bounding box. */
+  center() { return computeWorldBounds(this._obj).center; }
+  /** Lowest corner [x, y, z]. */
+  min() { return computeWorldBounds(this._obj).min; }
+  /** Highest corner [x, y, z]. */
+  max() { return computeWorldBounds(this._obj).max; }
+  /**
+   * Put this part beside `target`, touching (plus optional `gap`).
+   * side: 'right' (+x) | 'left' | 'above'/'top' (+y) | 'below'/'bottom' | 'front' (+z) | 'back'.
+   * The other two axes are centred on the target unless align is 'min' or 'max'.
+   */
+  nextTo(target, side = 'right', gap = 0, align = 'center') {
+    const t = computeWorldBounds(unwrap(target));
+    const s = computeWorldBounds(this._obj);
+    const key = { right: '+x', '+x': '+x', left: '-x', '-x': '-x', top: '+y', above: '+y', up: '+y', '+y': '+y',
+      bottom: '-y', below: '-y', down: '-y', '-y': '-y', front: '+z', '+z': '+z', back: '-z', '-z': '-z' }[String(side).toLowerCase()];
+    if (!key) throw new Error(`nextTo(): unknown side "${side}". Use right, left, top, bottom, front or back.`);
+    const ai = { x: 0, y: 1, z: 2 }[key[1]];
+    const sign = key[0] === '+' ? 1 : -1;
+    const d = [0, 0, 0];
+    for (let k = 0; k < 3; k++) {
+      if (k === ai) d[k] = sign > 0 ? (t.max[k] - s.min[k]) + gap : (t.min[k] - s.max[k]) - gap;
+      else d[k] = align === 'min' ? t.min[k] - s.min[k] : align === 'max' ? t.max[k] - s.max[k] : t.center[k] - s.center[k];
+    }
+    return this.move(d[0], d[1], d[2]);
+  }
+  /** Centre this part on `target` along the chosen axes (default xz). */
+  centerOn(target, axes = 'xz') { return this.align(target, axes, 'center'); }
+  /** Rest the part's lowest point exactly on y = 0 (optionally centre it on x/z). */
+  onGround(centerXZ = false) {
+    const b = computeWorldBounds(this._obj);
+    return this.move(centerXZ ? -b.center[0] : 0, -b.min[1], centerXZ ? -b.center[2] : 0);
+  }
+  /** Resize to an exact world size (null keeps an axis), scaling about the current centre. */
+  setSize(w = null, h = null, d = null) {
+    const b = computeWorldBounds(this._obj);
+    const want = [w, h, d];
+    const f = want.map((v, i) => (v == null || !(b.size[i] > 1e-9)) ? 1 : Number(v) / b.size[i]);
+    this._obj.scale.set(this._obj.scale.x * f[0], this._obj.scale.y * f[1], this._obj.scale.z * f[2]);
+    this._obj.updateMatrixWorld(true);
+    const a = computeWorldBounds(this._obj);
+    return this.move(b.center[0] - a.center[0], b.center[1] - a.center[1], b.center[2] - a.center[2]);
+  }
   color(hex) {
     this._obj.traverse(ch => {
       if (ch.isMesh && !ch.userData.isNegative) {
@@ -204,13 +249,13 @@ export class NodeHandle {
     return this;
   }
   glow(intensity) {
-    const val = Number(intensity);
+    const val = clampGlow(intensity);
     this._obj.traverse(ch => {
       if (ch.isMesh) {
         const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
         mats.forEach(m => {
           if (m.userData?.matType === 'neon') {
-            m.emissiveIntensity = val;
+            m.emissiveIntensity = val * NEON_GAIN;
             m.userData.glow = val;
           }
         });

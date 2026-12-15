@@ -52,8 +52,9 @@ test('materials: neon glow is clamped and defaults to a soft value', () => {
   assert.equal(clampGlow(99), 4);
   assert.equal(clampGlow(-3), 0.2);
   assert.equal(clampGlow(undefined), DEFAULT_GLOW);
-  assert.equal(createMaterial('neon', '#22d3ee', { glow: 50 }).emissiveIntensity, 4);
-  assert.equal(createMaterial('neon', '#22d3ee').emissiveIntensity, DEFAULT_GLOW);
+  assert.equal(createMaterial('neon', '#22d3ee', { glow: 50 }).userData.glow, 4);
+  assert.equal(createMaterial('neon', '#22d3ee').userData.glow, DEFAULT_GLOW);
+  assert.ok(createMaterial('neon', '#22d3ee').emissiveIntensity > DEFAULT_GLOW, 'emissive gain lets neon clear the bloom threshold');
 });
 
 test('materials: every type records metadata used by the inspector', () => {

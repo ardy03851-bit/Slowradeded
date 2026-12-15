@@ -774,3 +774,104 @@ html, body {
 #treeList { min-height: 130px; }
 .side-panel:not(.open), .cmd-drawer:not(.open) { visibility: hidden; transition-property: transform, opacity, visibility; }
 .side-panel.left { overflow-y: auto; }
+
+/* ===================== v2: loader, hierarchy, icons, touch ===================== */
+.ico svg .f, .shape-item svg .f { fill: currentColor; fill-opacity: 0.16; }
+.ico svg *, .shape-item svg * { vector-effect: non-scaling-stroke; }
+.shape-item svg { fill: none; }
+
+/* Loader */
+.loader svg { overflow: visible; }
+.loader-cube path { stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }
+.lc-top { fill: rgba(143, 176, 220, 0.34); }
+.lc-left { fill: rgba(143, 176, 220, 0.14); }
+.lc-right { fill: rgba(143, 176, 220, 0.22); }
+.loader-cube { transform-origin: 32px 32px; animation: loader-float 2.4s ease-in-out infinite; }
+@keyframes loader-float { 0%, 100% { transform: translateY(2px) scale(0.97); } 50% { transform: translateY(-3px) scale(1); } }
+.loader-bar { width: 160px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 6px; }
+.loader-bar span { display: block; height: 100%; width: 8%; border-radius: 3px; background: var(--accent); transition: width 0.35s ease; position: relative; }
+.loader-bar span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent); animation: loader-sheen 1.3s linear infinite; }
+@keyframes loader-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.splash.error .loader-cube, .splash.error .loader-bar span::after { animation: none; }
+.splash.error .loader-bar { display: none; }
+.splash-title { letter-spacing: 0.01em; }
+
+/* Left panel layout: the tree takes the free height, tools stay compact */
+.side-panel.left { display: flex; flex-direction: column; overflow: hidden; }
+.side-panel.left #treeList { flex: 1 1 auto; min-height: 120px; padding: 4px 8px 8px; }
+.side-panel.left .tool-title, .side-panel.left .csg-bar, .side-panel.left .drawer-header, .side-panel.left .shape-menu, .side-panel.left .tree-filter { flex: 0 0 auto; }
+.side-panel.left .tool-title { padding-top: 6px; }
+.csg-6 { grid-template-columns: repeat(3, 1fr); }
+.tool-btn { min-height: 46px; padding: 5px 2px; font-size: 10.5px; }
+@media (min-height: 760px) { .tool-btn { min-height: 52px; } }
+.shape-menu { max-height: 38vh; overflow-y: auto; grid-template-columns: repeat(4, 1fr); }
+.shape-item { font-size: 10.5px; padding: 7px 1px; }
+
+.tree-filter { display: flex; align-items: center; gap: 8px; margin: 8px 12px 2px; padding: 0 10px; height: 34px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--glass-border); color: var(--text-muted); }
+.tree-filter:focus-within { border-color: var(--accent); }
+.tree-filter input { flex: 1; min-width: 0; appearance: none; background: transparent; border: 0; outline: 0; color: var(--text-primary); font: 12.5px var(--font-ui); }
+.tree-filter input::-webkit-search-cancel-button { display: none; }
+.tree-count { font: 10.5px var(--font-mono); color: var(--text-muted); white-space: nowrap; }
+
+/* Tree rows */
+.tree-item { gap: 6px; padding: 4px 6px 4px 4px; min-height: 36px; border: 1px solid transparent; }
+.tree-item.hidden-node { opacity: 0.5; }
+.tree-item.selected { border-color: rgba(143, 176, 220, 0.3); }
+.tree-chev, .tree-eye { appearance: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--text-muted); cursor: pointer; flex-shrink: 0; }
+.tree-chev:hover, .tree-eye:hover { background: var(--glass-bg-hover); color: var(--text-primary); }
+
+
+.tree-chev.leaf { visibility: hidden; }
+.tree-kind { display: inline-flex; width: 18px; height: 18px; color: var(--text-muted); flex-shrink: 0; }
+.tree-kind svg { width: 100%; height: 100%; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tree-kind .f { fill: currentColor; fill-opacity: 0.16; }
+.tree-item.selected .tree-kind { color: var(--accent); }
+.tree-item.neg-node .tree-kind { color: var(--danger); }
+.tree-meta { font: 10.5px var(--font-mono); color: var(--text-muted); flex-shrink: 0; }
+.tree-badge { margin-left: 0; display: inline-flex; align-items: center; gap: 4px; }
+.tree-badge .ico { width: 11px; height: 11px; }
+.tree-badge.mat-neon { color: #7fd8e6; background: rgba(127, 216, 230, 0.12); }
+.tree-badge.mat-metal { color: #c1c8d4; }
+.tree-badge.mat-glass { color: #9cc7e8; background: rgba(156, 199, 232, 0.12); }
+.tree-name { flex: 1; min-width: 0; }
+.tree-eye { opacity: 0; }
+.tree-item:hover .tree-eye, .tree-item.hidden-node .tree-eye, .tree-item.selected .tree-eye { opacity: 1; }
+.log-line.warn { color: #d9b36c; }
+
+/* iPad / touch */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; } /* stops iOS zooming into fields */
+  .tree-item { min-height: 44px; }
+  .tree-chev, .tree-eye { width: 34px; height: 34px; }
+  .tree-eye { opacity: 1; }
+  .btn, .tool-btn, .shape-item { min-height: 44px; }
+  .tree-filter { height: 40px; }
+}
+@media (hover: none) {
+  .tool-btn:hover, .btn:hover, .tree-item:hover { background: initial; color: inherit; border-color: initial; }
+}
+html, body { overscroll-behavior: none; }
+
+/* Reduced motion: no movement anywhere, state changes are instant; the loader becomes a static mark */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .side-panel, .cmd-drawer { transform: none !important; }
+  .loader-bar span { width: 100% !important; opacity: 0.6; }
+  .stat-dot.busy { opacity: 1; }
+}
+.tree-chev svg, .tree-eye svg, .tree-badge svg { width: 100%; height: 100%; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tree-chev svg { width: 13px; height: 13px; transition: transform 0.15s ease; }
+.tree-chev.open svg { transform: rotate(90deg); }
+.tree-chev .ico { transform: none !important; }
+.tree-eye svg { width: 16px; height: 16px; }
+.tree-badge svg { width: 11px; height: 11px; }
+.tree-badge svg .f { fill: currentColor; fill-opacity: 0.2; }
+.tree-eye svg .f { fill: currentColor; fill-opacity: 0.16; }
+@media (max-height: 780px) {
+  .tool-btn { min-height: 42px; gap: 2px; }
+  .side-panel.left .tool-title { padding: 4px 14px 2px; }
+  .csg-bar { padding-bottom: 6px; }
+}
+.shape-menu { grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 8px; max-height: 30vh; }
+.shape-item { padding: 6px 0; gap: 3px; font-size: 10px; min-height: 0; }
+.shape-item svg { width: 18px; height: 18px; }

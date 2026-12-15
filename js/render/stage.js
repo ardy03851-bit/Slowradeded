@@ -30,6 +30,11 @@ camera.position.set(4.2, 2.9, 4.6);
 export const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
+// Respect the OS "reduce motion" setting (iPad accessibility): orbiting stops the moment the finger does.
+const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+const applyMotionPref = () => { controls.enableDamping = !motionQuery?.matches; };
+applyMotionPref();
+motionQuery?.addEventListener?.('change', applyMotionPref);
 controls.rotateSpeed = 0.78;
 controls.panSpeed = 0.75;
 controls.zoomSpeed = 0.9;
@@ -138,15 +143,15 @@ scene.add(studioGrid);
 // Post-Processing with WebGL2 MSAA + Selective UnrealBloom for Neon
 const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
   type: THREE.HalfFloatType,
-  samples: 4,
+  samples: window.matchMedia?.('(pointer: coarse)').matches ? 2 : 4, // lighter MSAA on tablets
 });
 export const composer = new EffectComposer(renderer, rt);
 const renderPass = new RenderPass(scene, camera);
 export const bloomPass = new UnrealBloomPass(
   new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.22, // strength (soft halo, no wash-out)
-  0.55, // radius
-  1.0   // threshold: only emissive neon blooms
+  0.14, // strength (faint halo, never a wash-out)
+  0.35, // radius
+  1.6   // threshold (linear HDR): lit surfaces stay below it, only neon blooms
 );
 const outputPass = new OutputPass();
 composer.addPass(renderPass);
@@ -184,10 +189,10 @@ export const ENV_PRESETS = {
     label: 'Gallery',
     bg: 0xc9ced7,
     fog: [0xc9ced7, 28, 110],
-    key: [0xffffff, 1.7],
+    key: [0xffffff, 1.35],
     fill: [0xdbe8ff, 0.95],
     rim: [0xffffff, 0.85],
-    hemi: [0xffffff, 0x9aa4b2, 0.7],
+    hemi: [0xffffff, 0x9aa4b2, 0.5],
     envIntensity: 0.95,
     exposure: 0.94,
     shadowOpacity: 0.22,
@@ -225,6 +230,8 @@ export const ENV_PRESETS = {
 };
 export const ENV_ORDER = ['obsidian', 'gallery', 'dusk', 'void'];
 export const view = { env: 'obsidian', bloom: true, grid: true, wire: false };
+// Global calming factors: studio rigs are intentionally dim so models keep their shading.
+const LIGHT_SCALE = 0.7, ENV_SCALE = 0.9, EXPOSURE_SCALE = 0.92;
 export const hooks = { onEnv: () => {} };
 
 export function applyEnv(name) {
@@ -234,16 +241,16 @@ export function applyEnv(name) {
   scene.background = new THREE.Color(p.bg);
   scene.fog = new THREE.Fog(p.fog[0], p.fog[1], p.fog[2]);
   keyLight.color.setHex(p.key[0]);
-  keyLight.intensity = p.key[1];
+  keyLight.intensity = p.key[1] * LIGHT_SCALE;
   fillLight.color.setHex(p.fill[0]);
-  fillLight.intensity = p.fill[1];
+  fillLight.intensity = p.fill[1] * LIGHT_SCALE;
   rimLight.color.setHex(p.rim[0]);
-  rimLight.intensity = p.rim[1];
+  rimLight.intensity = p.rim[1] * LIGHT_SCALE;
   hemiLight.color.setHex(p.hemi[0]);
   hemiLight.groundColor.setHex(p.hemi[1]);
-  hemiLight.intensity = p.hemi[2];
-  scene.environmentIntensity = p.envIntensity;
-  renderer.toneMappingExposure = p.exposure;
+  hemiLight.intensity = p.hemi[2] * LIGHT_SCALE;
+  scene.environmentIntensity = p.envIntensity * ENV_SCALE;
+  renderer.toneMappingExposure = p.exposure * EXPOSURE_SCALE;
   shadowFloor.material.opacity = p.shadowOpacity;
   gridMat.uniforms.uColorMinor.value.setHex(p.gridColor);
   gridMat.uniforms.uColorMajor.value.setHex(p.gridColor);

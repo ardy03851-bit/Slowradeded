@@ -11,7 +11,7 @@ const handleOf = (o) => getHandle(o) || new NodeHandle(o);
 /** Shapes offered by the "Add part" menu: [api function, label, icon, options]. */
 export const SHAPE_MENU = [
   ['box', 'Block', 'box', { size: 0.8 }],
-  ['roundBox', 'Round block', 'box', { size: 0.8, radius: 0.08 }],
+  ['roundBox', 'Round', 'roundBox', { size: 0.8, radius: 0.08 }],
   ['sphere', 'Sphere', 'sphere', { radius: 0.45 }],
   ['cylinder', 'Cylinder', 'cylinder', { radius: 0.4, height: 0.8 }],
   ['cone', 'Cone', 'cone', { radius: 0.45, height: 0.8 }],
@@ -24,6 +24,12 @@ export const SHAPE_MENU = [
   ['stairs', 'Stairs', 'stairs', {}],
   ['helix', 'Spring', 'helix', {}],
   ['polyhedron', 'Polyhedron', 'polyhedron', { type: 'icosa', radius: 0.5 }],
+  ['pyramid', 'Pyramid', 'pyramid', { sides: 4, radius: 0.6, height: 0.9 }],
+  ['dome', 'Dome', 'dome', { radius: 0.5 }],
+  ['ring', 'Ring', 'ring', { outerRadius: 0.5, innerRadius: 0.35, height: 0.2 }],
+  ['arch', 'Arch', 'arch', { width: 1.6, height: 1.3, depth: 0.4, thickness: 0.3 }],
+  ['bolt', 'Bolt', 'bolt', {}],
+  ['floor', 'Floor', 'floor', {}],
 ];
 
 export function addShape(fn) {

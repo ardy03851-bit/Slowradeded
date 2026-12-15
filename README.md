@@ -29,7 +29,12 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - Script console (Ctrl/Cmd+Enter to run), autosaved
 - Shapes: box, round box, sphere, cylinder, cone, torus, plus helix, stairs, star, polyhedron, bolt, floor
 - Solid modeling: union (U), subtract, intersect, negate (N), hollow, separate, plus merge, unionAll, shell, cutHole, slice
+- Placement helpers for scripts and AIs: `place(part, { on | nextTo | inside | at | ground })`, `part.nextTo()`, `onGround()`, `setSize()`, `size()`, `center()`, `groundAll()`
+- Detailing: `vents`, `rivets`, `cutHole`, `slice`
+- Self-check: `check()` runs after every script and warns about floating, sunken or duplicated parts and neon overuse; `outline()` prints the model tree
 - Layout and inspection helpers: stack, distribute, scaleTo, centerAt, find, measure, volume, info, gradient, palette, snap
 - Duplicate (Ctrl/Cmd+D), mirror, ground, frame (F), wireframe (W), delete
 - Import/export of models (negative cutters are not exported)
-- Spec file for AI assistants that generate scripts for the bench
+- Hierarchy with kind and material icons, collapsible groups, per-part visibility toggles and a filter
+- Respects reduced motion and is tuned for iPad (44 px touch targets, 16 px inputs, lighter anti-aliasing)
+- Spec file for AI assistants (`assets/ai-3d-modeling-spec.txt`): rules, placement workflow, palettes, scale chart and two worked examples that the test suite runs

@@ -97,3 +97,97 @@ test('gradient, palette and snap', () => {
   assert.throws(() => api.palette('nope'), /unknown palette/);
   assert.ok(approx(api.snap(0.37, 0.25), 0.25));
 });
+
+test('place: on, nextTo, inside, ground and at', () => {
+  const api = freshApi();
+  const base = api.box({ size: [4, 1, 4], pos: [2, 0.5, 3] });
+  const lamp = api.cylinder({ radius: 0.2, height: 1, pos: [9, 9, 9] });
+  api.place(lamp, { on: base });
+  let b = api.bounds(lamp), t = api.bounds(base);
+  assert.ok(approx(b.min[1], t.max[1]) && approx(b.center[0], t.center[0]) && approx(b.center[2], t.center[2]));
+
+  const side = api.box({ size: 1, pos: [-5, 4, 2] });
+  api.place(side, { nextTo: base, side: 'right', gap: 0.1 });
+  b = api.bounds(side);
+  assert.ok(approx(b.min[0], t.max[0] + 0.1) && approx(b.center[1], t.center[1]));
+
+  const core = api.sphere({ radius: 0.2, pos: [40, 40, 40] });
+  api.place(core, { inside: base, align: 'bottom' });
+  b = api.bounds(core);
+  assert.ok(approx(b.min[1], t.min[1]) && approx(b.center[0], t.center[0]));
+
+  const rock = api.box({ size: 1, pos: [0, 7, 0] });
+  api.place(rock, { ground: true });
+  assert.ok(approx(api.bounds(rock).min[1], 0));
+  api.place(rock, { at: [3, 0, 3], anchor: 'bottom' });
+  b = api.bounds(rock);
+  assert.ok(approx(b.min[1], 0) && approx(b.center[0], 3) && approx(b.center[2], 3));
+});
+
+test('NodeHandle helpers: size, nextTo, onGround, setSize, centerOn', () => {
+  const api = freshApi();
+  const a = api.box({ size: [2, 1, 1], pos: [0, 5, 0] });
+  assert.deepEqual(a.size().map(v => +v.toFixed(3)), [2, 1, 1]);
+  a.onGround();
+  assert.ok(approx(a.min()[1], 0));
+  a.setSize(4, null, 3);
+  assert.ok(approx(a.size()[0], 4) && approx(a.size()[1], 1) && approx(a.size()[2], 3));
+  const b = api.box({ size: 1, pos: [10, 0, 10] });
+  b.nextTo(a, 'above').centerOn(a, 'xz');
+  assert.ok(approx(b.min()[1], a.max()[1]) && approx(b.center()[0], a.center()[0]));
+  assert.throws(() => b.nextTo(a, 'sideways'), /unknown side/);
+});
+
+test('groundAll keeps relative layout and rests the lowest part on y=0', () => {
+  const api = freshApi();
+  const p = api.box({ size: 1, pos: [0, 3, 0] });
+  const q = api.box({ size: 1, pos: [2, 5, 0] });
+  api.groundAll();
+  assert.ok(approx(api.bounds(p).min[1], 0) && approx(api.bounds(q).min[1], 2));
+});
+
+test('vents cuts the requested number of slots and keeps a valid solid', () => {
+  const api = freshApi();
+  const wall = api.box({ size: [2, 1.2, 0.3], anchor: 'bottom' });
+  const v = api.vents(wall, { count: 4, spacing: 0.2, face: 'front', width: 1, depth: 0.2 });
+  assert.ok(api.volume(v) < api.volume(wall) - 1e-4);
+  assert.ok(api.volume(v) > 0);
+});
+
+test('rivets adds a group of small parts on the chosen face', () => {
+  const api = freshApi();
+  const plate = api.box({ size: [2, 0.2, 1], anchor: 'bottom' });
+  const r = api.rivets(plate, { face: 'top', rows: 2, cols: 3 });
+  assert.equal(r._obj.children.length, 6);
+  assert.ok(approx(api.bounds(r).center[1], 0.2, 0.02));
+  assert.throws(() => api.rivets(plate, { face: 'nope' }), /unknown face/);
+});
+
+test('check flags floating, underground and duplicated parts, and passes a tidy model', () => {
+  const api = freshApi();
+  api.box({ size: 1, anchor: 'bottom', name: 'Base' });
+  api.box({ size: 0.3, pos: [6, 3, 0], name: 'Hover' });
+  api.box({ size: 1, pos: [0, -2, 0], name: 'Sunk' });
+  const w = api.check({ log: false });
+  assert.ok(w.some(x => x.includes('"Hover" floats')));
+  assert.ok(w.some(x => x.includes('"Sunk" sinks')));
+
+  const tidy = freshApi();
+  const base = tidy.box({ size: [2, 0.5, 2], anchor: 'bottom', name: 'Base' });
+  const top = tidy.box({ size: 1, name: 'Top' });
+  tidy.place(top, { on: base });
+  assert.deepEqual(tidy.check({ log: false }), []);
+
+  const dup = freshApi();
+  dup.box({ size: 1, anchor: 'bottom', name: 'A' });
+  dup.box({ size: 1, anchor: 'bottom', name: 'B' });
+  assert.ok(dup.check({ log: false }).some(x => x.includes('same space')));
+});
+
+test('outline lists every node with size', () => {
+  const api = freshApi();
+  api.group('Rig', () => { api.box({ size: 1, name: 'Leg' }); });
+  const o = api.outline();
+  assert.match(o, /Rig/);
+  assert.match(o, /Leg/);
+});

@@ -38,9 +38,18 @@
 <canvas id="viewport" aria-label="3D viewport" tabindex="0"></canvas>
 
 <div class="splash" id="splash" role="status">
-  <img src="assets/favicon.svg" alt="" width="56" height="56" />
+  <div class="loader" aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="72" height="72">
+      <g class="loader-cube">
+        <path class="lc-top" d="M32 8l20 11.500-20 11.500-20-11.500z"/>
+        <path class="lc-left" d="M12 19.500l20 11.500v23L12 42.500z"/>
+        <path class="lc-right" d="M52 19.500l-20 11.500v23l20-11.500z"/>
+      </g>
+    </svg>
+  </div>
   <div class="splash-title">3D Modeling Bench</div>
-  <div class="splash-msg">Loading studio…</div>
+  <div class="splash-msg" id="splashMsg">Loading studio…</div>
+  <div class="loader-bar" aria-hidden="true"><span id="splashBar"></span></div>
 </div>
 <noscript><div class="splash error"><div class="splash-title">JavaScript is required</div></div></noscript>
 
@@ -71,10 +80,15 @@
     </div>
   </div>
   <div class="shape-menu" id="shapeMenu" role="menu"></div>
+  <div class="tree-filter">
+    <i data-icon="search"></i>
+    <input type="search" id="treeFilter" placeholder="Filter parts" aria-label="Filter parts" autocomplete="off" />
+    <span class="tree-count" id="treeCount"></span>
+  </div>
   <div class="panel-body" id="treeList"></div>
 
   <div class="tool-title">Solid modeling</div>
-  <div class="csg-bar">
+  <div class="csg-bar csg-6">
     <button class="tool-btn" data-action="union" title="Union: fuse the selected parts (U)"><i data-icon="union"></i><span>Union</span></button>
     <button class="tool-btn" data-action="subtract" title="Subtract: first selected minus the rest"><i data-icon="subtract"></i><span>Subtract</span></button>
     <button class="tool-btn" data-action="intersect" title="Intersect: keep only the overlap of two parts"><i data-icon="intersect"></i><span>Intersect</span></button>
