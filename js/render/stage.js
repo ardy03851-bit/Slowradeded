@@ -30,6 +30,14 @@ export const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window
 camera.position.set(4.2, 2.9, 4.6);
 
 export const controls = new OrbitControls(camera, canvas);
+
+// On-demand rendering state (declared early: applyEnv() below requests a redraw at module load).
+let needsRender = true;
+let renderUntil = 0;
+export function requestRender(windowMs = 0) {
+  needsRender = true;
+  if (windowMs > 0) renderUntil = Math.max(renderUntil, performance.now() + windowMs);
+}
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
 controls.rotateSpeed = 0.78;
@@ -160,6 +168,47 @@ export const bloomPass = new UnrealBloomPass(
   1.6   // threshold (linear HDR): lit surfaces stay below it, only neon blooms
 );
 const outputPass = new OutputPass();
+// Cinematic grade: a single cheap pass (three texture reads) that gives the Ultra preset a
+// photographic, film-like image: lens vignette, micro chromatic aberration at the frame edges,
+// filmic contrast with a soft highlight shoulder, and fine sensor grain. Off (amount 0) = untouched.
+export const gradePass = new ShaderPass({
+  name: 'CinematicGrade',
+  uniforms: {
+    tDiffuse: { value: null },
+    uAmount: { value: 0 },
+    uGrain: { value: 0.024 },
+  },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform float uAmount;
+    uniform float uGrain;
+    varying vec2 vUv;
+    void main() {
+      vec2 uv = vUv;
+      vec2 c = uv - 0.5;
+      float d = length(c);
+      float ab = 0.0014 * uAmount * smoothstep(0.2, 0.85, d);
+      vec3 col;
+      col.r = texture2D(tDiffuse, uv + c * ab).r;
+      col.g = texture2D(tDiffuse, uv).g;
+      col.b = texture2D(tDiffuse, uv - c * ab).b;
+      // Photographic contrast and a touch of saturation, kept subtle.
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, 1.0 + 0.08 * uAmount);
+      col = (col - 0.5) * (1.0 + 0.13 * uAmount) + 0.5;
+      // Soft highlight shoulder so bright metal rolls off instead of clipping.
+      vec3 shoulder = col / (1.0 + max(col - 0.8, 0.0) * 1.1);
+      col = mix(col, shoulder, uAmount);
+      // Gentle lens vignette.
+      col *= 1.0 - smoothstep(0.42, 0.98, d) * 0.34 * uAmount;
+      // Fine, static sensor grain (does not crawl, so stills and exports stay clean).
+      float n = fract(sin(dot(uv * vec2(1024.0, 768.0), vec2(12.9898, 78.233))) * 43758.5453);
+      col += (n - 0.5) * uGrain * uAmount;
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`,
+});
+gradePass.enabled = false;
 composer.addPass(renderPass);
 // Half-float targets overflow to Inf above 65504 and one NaN/Inf texel turns into a black square after
 // MSAA resolve, bloom blur and tone mapping. Scrub the HDR image before anything else touches it.
@@ -177,6 +226,7 @@ composer.addPass(new ShaderPass({
 }));
 composer.addPass(bloomPass);
 composer.addPass(outputPass);
+composer.addPass(gradePass);
 
 // Model root & user accent lights root
 // Guard the bloom chain: one NaN/Inf or extreme specular pixel would otherwise smear into a full-frame flash.
@@ -354,6 +404,7 @@ export function applyEnv(name) {
   gridMat.uniforms.uColorMinor.value.setHex(p.gridColor);
   gridMat.uniforms.uColorMajor.value.setHex(p.gridColor);
   gridMat.uniforms.uOpacity.value = Math.min(1, p.gridOpacity * tuning.gridOpacity);
+  requestRender();
   hooks.onEnv(p.label);
 }
 applyEnv('obsidian');
@@ -423,6 +474,7 @@ export function updateSelectionHelper() {
   } else {
     selectionBox.visible = false;
   }
+  requestRender();
 }
 
 export function handleResize() {
@@ -432,18 +484,38 @@ export function handleResize() {
   renderer.setSize(w, h);
   composer.setSize(w, h);
   bloomPass.setSize(w, h);
+  requestRender();
 }
 
-export function renderFrame() {
+/* ---------- On-demand rendering ----------
+   Redrawing a still scene 60 times a second burns battery and heats tablets for no benefit.
+   The loop now renders only when something actually changed: the camera moved, a fly or
+   autorotate is running, a redraw was requested, or the user interacted in the last moment.
+   Every mutation path calls requestRender(), and a short window after any input covers
+   live edits (sliders, colour pickers) so nothing can ever look stale. */
+export function renderFrame(force = false) {
   stepFly();
-  controls.update();
+  const moved = controls.update();
   if (selectionBox.visible) selectionBox.update();
-  if (view.bloom) composer.render();
-  else renderer.render(scene, camera);
+  const animating = moved || controls.autoRotate || !!fly || performance.now() < renderUntil;
+  if (force === true || needsRender || animating) {
+    if (view.bloom) composer.render();
+    else renderer.render(scene, camera);
+    needsRender = false;
+  }
 }
 
 export function startLoop() {
-  window.addEventListener('resize', handleResize);
+  // Resize is debounced: every composer.setSize() reallocates render targets.
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(handleResize, 90);
+  });
+  const poke = () => requestRender(900);
+  for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'input', 'change']) {
+    window.addEventListener(ev, poke, { passive: true });
+  }
   renderer.setAnimationLoop(renderFrame);
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); renderer.setAnimationLoop(null); });
   canvas.addEventListener('webglcontextrestored', () => { handleResize(); renderer.setAnimationLoop(renderFrame); });

@@ -17,9 +17,9 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 
 - `index.html`, `css/style.css`: layout and theme (calm, low-bloom palette)
 - `js/boot.js`, `js/main.js`: entry point and UI wiring
-- `js/render/stage.js`: renderer, lights, grid, bloom, nine scenes
-- `js/render/quality.js`: graphics presets (Performance, Balanced, Quality, Studio) and fine controls, saved per device
-- `js/engine/`: geometry, materials, scene graph, CSG, script API, extra tools, mesh sculpting (`sculpt.js`), automatic repairs (`autofix.js`)
+- `js/render/stage.js`: renderer, lights, grid, bloom, cinematic grade pass, on-demand render loop, nine scenes
+- `js/render/quality.js`: graphics presets (Performance, Balanced, Quality, Studio, Ultra) and fine controls, saved per device
+- `js/engine/`: geometry, materials, scene graph, CSG, script API, extra tools, mesh sculpting (`sculpt.js`), automatic repairs (`autofix.js`), automatic optimisation (`optimise.js`)
 - `js/ui/`: icons, hierarchy tree, inspector, import/export, toasts, actions
 - `js/data/`: demo presets and the AI spec loader
 - `assets/`: favicons, manifest icons, `ai-3d-modeling-spec.txt`
@@ -38,19 +38,22 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - Self-check: `check()` runs after every script and warns about floating, sunken or duplicated parts and neon overuse; `outline()` prints the model tree
 - Layout and inspection helpers: stack, distribute, scaleTo, centerAt, find, measure, volume, info, gradient, palette, snap
 - Duplicate (Ctrl/Cmd+D), mirror, ground, frame (F), wireframe (W), delete
-- Import/export of models (negative cutters are not exported)
+- Import of GLB, GLTF, FBX, OBJ, STL, PLY, DAE, 3MF and JSON project or script files, by picker or drag and drop; textured and skinned assets keep their materials. Export to GLB, GLTF, OBJ, STL, PLY, a project bundle, the script or a PNG (negative cutters are not exported)
 - Hierarchy with kind and material icons, collapsible groups, per-part visibility toggles and a filter
 - Animations keep working with iOS Reduce Motion on; a top-bar toggle switches to gentle motion (fades only). Tuned for iPad (44 px touch targets, 16 px inputs)
 - Mesh sculpting for AIs: brushes (grab, inflate, pinch, flatten, smooth, noise), deformers (twist, bend, taper, wave, shear, spherify, displace, thicken, subdivide), creators (blob, surface, heightfield, mesh, sdf, metaballs), chainable on any part
 - Automatic repairs, logged as `Auto-fix:` lines: variables named like a tool are renamed, option typos corrected, tiny models scaled up, small gaps snapped, the model grounded. Start a script with `// autofix: off` to disable
 - Scripts have no length limit; fenced code blocks and `javascript` labels are stripped when pasted
-- Graphics modal with four presets and detailed controls (resolution, antialiasing, shadows, glass quality, bloom, tone mapping, exposure); scenes: obsidian, studio, gallery, showroom, daylight, golden, dusk, blueprint, void
+- Graphics modal with five presets (Performance, Balanced, Quality, Studio, Ultra) and detailed controls (resolution, antialiasing, shadows, glass quality, bloom, tone mapping, exposure, cinematic grade); scenes: obsidian, studio, gallery, showroom, daylight, golden, dusk, blueprint, void
+- Ultra preset: film-style grading with a soft highlight shoulder, lens vignette, fine static grain, AgX tone mapping and 4x MSAA at 2x resolution, tuned to stay smooth rather than just heavy
+- Auto-optimise (dock toggle, on by default): after every script and every import each mesh is welded with `mergeVertices`, so duplicate vertices collapse into an indexed buffer that draws identically with less work. Skinned, morph and multi-material meshes are left alone; switch it off to keep raw geometry
+- On-demand rendering: the loop only redraws while something changes (orbit, selection, a settings change), so an idle bench costs almost no battery
 - Spec file for AI assistants (`assets/ai-3d-modeling-spec.txt`): API reference only (output format, shapes, materials, CSG, sculpting, scenes) with three worked examples that the test suite runs
 
 ## Workflow extras
 
 - Undo / redo for hand edits (Ctrl/Cmd+Z, Shift to redo): deletes, CSG operations, transforms, materials, visibility. Running a script starts a fresh history.
-- Camera rail: Iso, Front, Right and Top views (keys 1-4) with smooth glides, turntable (R) and PNG export (P).
+- Camera views: Iso, Front, Right and Top (keys 1-4) with smooth glides, docked with the panels; turntable (R) and PNG export (P) sit in the top bar.
 - Select all (Ctrl/Cmd+A), hide or show (H), arrow-key nudging (Shift bigger, Alt vertical), live size readout of the selection.
 - Editor: auto-indent, multi-line Tab and Shift+Tab, Ctrl/Cmd+/ comment toggle.
 - Panel layout and lighting scene are remembered between visits.

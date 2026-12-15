@@ -1,6 +1,6 @@
 import { modelRoot } from './engine/scene-graph.js';
 import { resetPrefabs } from './engine/script-api.js';
-import { userLightsRoot, selectionBox, fitShadowFrustum, updateSelectionHelper } from './render/stage.js';
+import { userLightsRoot, selectionBox, fitShadowFrustum, updateSelectionHelper, requestRender } from './render/stage.js';
 import { state, notify } from './state.js';
 import { createHistory } from './history.js';
 
@@ -61,6 +61,7 @@ export function refreshAll() {
   document.getElementById('statTris').textContent = `${tris.toLocaleString()} tris`;
   fitShadowFrustum();
   updateSelectionHelper();
+  requestRender();
   notify();
 }
 

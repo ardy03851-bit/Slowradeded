@@ -6,6 +6,7 @@ import { clearScene, refreshAll, history } from './scene-ops.js';
 import { camera, controls, userLightsRoot, applyEnv, frameObject, view, cancelFly } from './render/stage.js';
 import { setGraphics } from './render/quality.js';
 import { modelRoot } from './engine/scene-graph.js';
+import { autoOptimise, optimiseSummary } from './engine/optimise.js';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const consoleOut = document.getElementById('consoleOut');
@@ -73,6 +74,9 @@ export async function runScript(code, { append = false } = {}) {
       for (const n of fixes) appendConsole(`Auto-fix: ${n}`, 'warn');
       if (fixes.scaled) host.frameAll();
     }
+    // Automatic optimisation: weld duplicate vertices so the model renders identically with less GPU work.
+    const opt = autoOptimise(modelRoot);
+    if (opt) { const line = optimiseSummary(opt); if (line) appendConsole(line, 'info'); }
     statusDot.className = 'stat-dot';
     appendConsole(`Executed cleanly in ${(performance.now() - t0).toFixed(1)} ms.`, 'ok');
     // Self-check: surface the mistakes that make generated models look broken.

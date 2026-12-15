@@ -1,9 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#171b23"/>
-  <path d="M32 11 50 21.5v21L32 53 14 42.5v-21z" fill="#3b4658"/>
-  <path d="M32 11 50 21.5 32 32 14 21.5z" fill="#8fb0dc"/>
-  <path d="M14 21.5 32 32v21L14 42.5z" fill="#4f6a93"/>
-  <path d="M32 32 50 21.5v21L32 53z" fill="#6f8fbf"/>
-  <circle cx="40.5" cy="21.5" r="6.2" fill="#171b23"/>
-  <circle cx="40.5" cy="21.5" r="6.2" fill="none" stroke="#6ad0c0" stroke-width="1.6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="3D Modeling Bench">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0f1c"/>
+      <stop offset="1" stop-color="#152238"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.55" r="0.55">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#c9f7ff"/>
+      <stop offset="1" stop-color="#7dd3fc"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#0b7fc4"/>
+      <stop offset="1" stop-color="#0b3f8f"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#3fb6f5"/>
+      <stop offset="1" stop-color="#1b56c4"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe9b0"/>
+      <stop offset="1" stop-color="#ffc94d"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14.4" fill="url(#bg)"/>
+  <rect width="64" height="64" rx="14.4" fill="url(#glow)"/>
+  <g stroke="#ffffff" stroke-opacity="0.32" stroke-width="0.5" stroke-linejoin="round">
+    <path d="M32 16.32 48.96 25.92 32 33.6 15.04 25.92Z" fill="url(#top)"/>
+    <path d="M15.04 25.92 32 33.6 32 50.88 15.04 41.28Z" fill="url(#left)"/>
+    <path d="M48.96 25.92 48.96 41.28 32 50.88 32 33.6Z" fill="url(#right)"/>
+    <path d="M15.04 25.92 32 33.6 48.96 25.92M32 33.6V50.88" fill="none" stroke-opacity="0.22"/>
+  </g>
+  <path d="M49.6 11.07 50.5 14.77 54.2 15.68 50.5 16.59 49.6 20.29 48.7 16.59 45 15.68 48.7 14.77Z" fill="url(#spark)"/>
 </svg>

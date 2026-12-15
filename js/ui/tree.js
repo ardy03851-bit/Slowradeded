@@ -1,6 +1,7 @@
 import { modelRoot } from '../engine/scene-graph.js';
 import { state, setSelection, toggleSelection } from '../state.js';
 import { icon, ICON_NAMES } from './icons.js';
+import { history } from '../scene-ops.js';
 
 const treeList = document.getElementById('treeList');
 const filterInput = document.getElementById('treeFilter');

@@ -916,41 +916,31 @@ html[data-motion="gentle"] .toast, html[data-motion="gentle"] .toast.show { tran
 .mat-btn { transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s var(--ease-spring); }
 .mat-btn:active { transform: scale(0.96); }
 
-/* Camera rail */
-.view-rail {
-  position: fixed;
-  right: calc(14px + var(--safe-right));
-  bottom: calc(16px + var(--safe-bottom));
-  z-index: 18;
+/* Camera views are docked inside the main bar, so they can never land on top of the dock. */
+.view-group {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 5px 6px;
-  border-radius: 999px;
-  animation: rail-in 0.5s var(--ease-out) both 0.4s;
+  padding: 0 2px;
+  flex-shrink: 0;
 }
 .view-btn {
   appearance: none;
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  font: 600 11.5px var(--font-ui);
+  font: 600 12px var(--font-ui);
   letter-spacing: 0.02em;
-  height: 32px;
-  padding: 0 11px;
+  height: 38px;
+  padding: 0 12px;
   border-radius: 999px;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease, transform 0.16s var(--ease-spring);
 }
 .view-btn:hover { background: var(--glass-bg-hover); color: var(--text-primary); }
 .view-btn:active { transform: scale(0.94); }
-.view-rail .btn { height: 32px; }
-.view-rail .btn.icon-only { width: 32px; }
-@keyframes rail-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (max-width: 1100px) {
-  .view-rail { bottom: auto; top: calc(64px + var(--safe-top)); right: calc(12px + var(--safe-right)); }
-}
-@media (max-width: 560px) { .view-rail .view-btn:nth-child(3) { display: none; } }
+#btnOptimise.active { color: var(--ok); border-color: rgba(106, 208, 192, 0.3); background: rgba(106, 208, 192, 0.1); }
+#btnOptimise.active:hover { background: rgba(106, 208, 192, 0.16); color: #9ceae0; }
 
 /* Status chip: selection readout */
 .stat-sel {
@@ -971,7 +961,6 @@ html[data-motion="gentle"] .toast, html[data-motion="gentle"] .toast.show { tran
 .dock { animation: dock-in 0.5s var(--ease-out) both 0.3s; }
 @keyframes dock-in { from { opacity: 0; } to { opacity: 1; } }
 
-html[data-motion="gentle"] .view-rail,
 html[data-motion="gentle"] .top-pill,
 html[data-motion="gentle"] .dock { animation: none; }
 html[data-motion="gentle"] .btn:hover,

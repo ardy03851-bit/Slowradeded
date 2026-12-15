@@ -1,7 +1,7 @@
 // Graphics settings: presets + fine controls, persisted in localStorage.
 import * as THREE from 'three';
 import {
-  renderer, composer, rt, bloomPass, keyLight, tuning, ENV_ORDER, ENV_PRESETS, view, applyEnv, handleResize,
+  renderer, composer, rt, bloomPass, keyLight, tuning, ENV_ORDER, ENV_PRESETS, view, applyEnv, handleResize, gradePass, requestRender,
 } from './stage.js';
 
 const STORE = 'bench.graphics.v1';
@@ -16,10 +16,11 @@ export const TONE_MAPS = {
 
 /** Every preset lists every value, so switching presets always lands in a known state. */
 export const PRESETS = {
-  performance: { label: 'Performance', note: 'Smooth on older devices', resolution: 1, msaa: 0, shadows: 1024, bloom: true, bloomStrength: 0.12, bloomRadius: 0.3, bloomThreshold: 1.7, transmission: 0.5, toneMap: 'aces', exposure: 1, environment: 1, gridOpacity: 1 },
-  balanced: { label: 'Balanced', note: 'Default for tablets and laptops', resolution: 1.5, msaa: 2, shadows: 2048, bloom: true, bloomStrength: 0.14, bloomRadius: 0.35, bloomThreshold: 1.6, transmission: 0.75, toneMap: 'aces', exposure: 1, environment: 1, gridOpacity: 1 },
-  quality: { label: 'Quality', note: 'Sharp edges, crisp shadows', resolution: 2, msaa: 4, shadows: 4096, bloom: true, bloomStrength: 0.14, bloomRadius: 0.35, bloomThreshold: 1.6, transmission: 1, toneMap: 'aces', exposure: 1, environment: 1, gridOpacity: 1 },
-  studio: { label: 'Studio', note: 'Maximum fidelity for stills', resolution: 2, msaa: 8, shadows: 4096, bloom: true, bloomStrength: 0.1, bloomRadius: 0.3, bloomThreshold: 1.8, transmission: 1, toneMap: 'neutral', exposure: 1.05, environment: 1.05, gridOpacity: 0.8 },
+  performance: { label: 'Performance', note: 'Smooth on older devices', resolution: 1, msaa: 0, shadows: 1024, bloom: true, bloomStrength: 0.12, bloomRadius: 0.3, bloomThreshold: 1.7, transmission: 0.5, toneMap: 'aces', exposure: 1, environment: 1, gridOpacity: 1, grade: 0 },
+  balanced: { label: 'Balanced', note: 'Default for tablets and laptops', resolution: 1.5, msaa: 2, shadows: 2048, bloom: true, bloomStrength: 0.14, bloomRadius: 0.35, bloomThreshold: 1.6, transmission: 0.75, toneMap: 'aces', exposure: 1, environment: 1, gridOpacity: 1, grade: 0 },
+  quality: { label: 'Quality', note: 'Sharp edges, crisp shadows', resolution: 2, msaa: 4, shadows: 4096, bloom: true, bloomStrength: 0.14, bloomRadius: 0.35, bloomThreshold: 1.6, transmission: 1, toneMap: 'aces', exposure: 1, environment: 1, gridOpacity: 1, grade: 0 },
+  studio: { label: 'Studio', note: 'Maximum fidelity for stills', resolution: 2, msaa: 4, shadows: 4096, bloom: true, bloomStrength: 0.1, bloomRadius: 0.3, bloomThreshold: 1.8, transmission: 1, toneMap: 'neutral', exposure: 1.05, environment: 1.05, gridOpacity: 0.8, grade: 0 },
+  ultra: { label: 'Ultra', note: 'Cinematic realism: physically graded film response, lens vignette, ultra-crisp shadows', resolution: 2, msaa: 4, shadows: 4096, bloom: true, bloomStrength: 0.075, bloomRadius: 0.26, bloomThreshold: 2.05, transmission: 1, toneMap: 'agx', exposure: 1.04, environment: 1.18, gridOpacity: 0.55, grade: 0.8 },
 };
 export const DEFAULT_PRESET = COARSE ? 'balanced' : 'quality';
 
@@ -37,8 +38,10 @@ function applyAll() {
   const dpr = Math.max(0.5, Math.min(clamp(s.resolution, 0.5, 3, 1.5), Math.sqrt(budget / area)));
   renderer.setPixelRatio(dpr);
   composer.setPixelRatio(dpr);
-  const maxS = renderer.capabilities.maxSamples ?? 4;
-  const samples = Math.min(maxS, Math.round(clamp(s.msaa, 0, 8, 4)));
+  // 4x MSAA is the sweet spot: 8x costs a lot more memory for almost no visible gain and some drivers
+  // silently fail to allocate the target, which shows up as a black viewport. Hard-cap it at 4.
+  const maxS = Math.min(4, renderer.capabilities.maxSamples ?? 4);
+  const samples = Math.min(maxS, Math.round(clamp(s.msaa, 0, 4, 4)));
   for (const t of [composer.renderTarget1, composer.renderTarget2, rt]) {
     if (t && t.samples !== samples) { t.samples = samples; t.dispose(); }
   }
@@ -57,8 +60,12 @@ function applyAll() {
   tuning.exposure = clamp(s.exposure, 0.5, 1.6, 1);
   tuning.env = clamp(s.environment, 0, 1.6, 1);
   tuning.gridOpacity = clamp(s.gridOpacity, 0, 3, 1);
+  const grade = clamp(s.grade, 0, 1, 0);
+  gradePass.uniforms.uAmount.value = grade;
+  gradePass.enabled = grade > 0.001;
   applyEnv(view.env);
   handleResize();
+  requestRender();
   for (const fn of listeners) fn(settings);
 }
 
@@ -95,7 +102,7 @@ export function loadGraphics() {
 const SLIDERS = [
   ['resolution', 'Resolution', 0.5, 2.5, 0.25, v => `${v}x`],
   ['shadows', 'Shadow map', 0, 4096, 1024, v => (v ? `${v}` : 'off')],
-  ['msaa', 'Antialiasing', 0, 8, 2, v => (v ? `${v}x` : 'off')],
+  ['msaa', 'Antialiasing', 0, 4, 2, v => (v ? `${v}x` : 'off')],
   ['transmission', 'Glass quality', 0.25, 1, 0.25, v => `${Math.round(v * 100)}%`],
   ['bloomStrength', 'Bloom', 0, 0.6, 0.02, v => v.toFixed(2)],
   ['bloomRadius', 'Bloom radius', 0, 1, 0.05, v => v.toFixed(2)],
@@ -103,6 +110,7 @@ const SLIDERS = [
   ['exposure', 'Exposure', 0.6, 1.5, 0.05, v => v.toFixed(2)],
   ['environment', 'Reflections', 0, 1.5, 0.05, v => v.toFixed(2)],
   ['gridOpacity', 'Grid strength', 0, 2.5, 0.1, v => v.toFixed(1)],
+  ['grade', 'Cinematic grade', 0, 1, 0.05, v => v.toFixed(2)],
 ];
 
 export function buildGraphicsUI(root) {

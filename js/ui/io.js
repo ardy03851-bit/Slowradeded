@@ -14,6 +14,7 @@ import { selectionBox, applyEnv, view, canvas, renderFrame, frameObject, updateS
 import { clearScene, refreshAll } from '../scene-ops.js';
 import { runScript } from '../runner.js';
 import { showToast, downloadBlob } from './toast.js';
+import { autoOptimise } from '../engine/optimise.js';
 import { AI_SPEC } from '../data/spec.js';
 
 const $ = (id) => document.getElementById(id);
@@ -60,7 +61,7 @@ export function initIO() {
   bind('expJS', () => downloadBlob(new Blob([$('codeEditor').value], { type: 'text/javascript' }), 'model-script.js'));
   bind('expPNG', () => {
     selectionBox.visible = false;
-    renderFrame();
+    renderFrame(true);
     canvas.toBlob(blob => {
       if (blob) downloadBlob(blob, 'studio-render.png');
       updateSelectionHelper();
@@ -125,6 +126,17 @@ export async function importFiles(files) {
         normalizeImportedObject(res.scene, file.name);
       } else if (ext === 'obj') {
         normalizeImportedObject(new OBJLoader().parse(await file.text()), file.name);
+      } else if (ext === 'fbx') {
+        // Lazy-loaded so the app start stays light; FBX keeps embedded textures and skinning.
+        const { FBXLoader } = await import('three/addons/loaders/FBXLoader.js');
+        normalizeImportedObject(new FBXLoader().parse(await file.arrayBuffer(), ''), file.name);
+      } else if (ext === 'dae') {
+        const { ColladaLoader } = await import('three/addons/loaders/ColladaLoader.js');
+        const res = new ColladaLoader().parse(await file.text(), '');
+        normalizeImportedObject(res.scene, file.name);
+      } else if (ext === '3mf') {
+        const { ThreeMFLoader } = await import('three/addons/loaders/3MFLoader.js');
+        normalizeImportedObject(new ThreeMFLoader().parse(await file.arrayBuffer()), file.name);
       } else if (ext === 'stl' || ext === 'ply') {
         const buf = await file.arrayBuffer();
         const geom = ensureCSGReady(ext === 'stl' ? new STLLoader().parse(buf) : new PLYLoader().parse(buf));
@@ -142,24 +154,44 @@ export async function importFiles(files) {
   document.dispatchEvent(new CustomEvent('close-modals'));
 }
 
+/** Best-guess bench material for an imported material, used for badges and later edits. */
+function guessMatType(m) {
+  if (!m) return 'plastic';
+  if ((m.transmission ?? 0) > 0.2) return 'glass';
+  if ((m.metalness ?? 0) > 0.6) return 'metal';
+  if ((m.roughness ?? 1) > 0.85) return 'rubber';
+  return 'plastic';
+}
+
 export function normalizeImportedObject(obj, filename) {
   obj.name = obj.name || filename.replace(/\.[^.]+$/, '');
   obj.traverse(ch => {
     if (ch.isMesh) {
-      ch.geometry = ensureCSGReady(ch.geometry);
-      const col = ch.material?.color ? '#' + ch.material.color.getHexString() : '#dce2ec';
-      const isMetal = (ch.material?.metalness ?? 0) > 0.5;
-      const isGlass = (ch.material?.transmission ?? 0) > 0.2 || (ch.material?.opacity ?? 1) < 0.8;
-      ch.material = createMaterial(isGlass ? 'glass' : (isMetal ? 'metal' : 'plastic'), col);
+      // Keep the asset exactly as authored. Textured materials and skinned geometry are never
+      // rebuilt, so FBX / Collada / 3MF models keep their maps, UVs and bones; plain meshes are
+      // mapped onto the bench's nine physical materials so they match the studio look.
+      const srcMat = Array.isArray(ch.material) ? ch.material[0] : ch.material;
+      const textured = !!(srcMat && (srcMat.map || srcMat.normalMap || srcMat.emissiveMap || srcMat.alphaMap));
+      if (textured && ch.material) {
+        const keep = Array.isArray(ch.material) ? ch.material : [ch.material];
+        keep.forEach(m => { if (m) m.userData = { ...m.userData, matType: guessMatType(m) }; });
+      } else {
+        const col = srcMat?.color ? '#' + srcMat.color.getHexString() : '#dce2ec';
+        const isMetal = (srcMat?.metalness ?? 0) > 0.5;
+        const isGlass = (srcMat?.transmission ?? 0) > 0.2 || (srcMat?.opacity ?? 1) < 0.8;
+        ch.material = createMaterial(isGlass ? 'glass' : (isMetal ? 'metal' : 'plastic'), col);
+      }
+      if (!ch.geometry.attributes.normal) ch.geometry.computeVertexNormals();
       ch.castShadow = true;
       ch.receiveShadow = true;
-      ch.userData = { id: nextId(), kind: 'Imported', isNegative: false, isCSG: false };
+      ch.userData = { ...ch.userData, id: nextId(), kind: 'Imported', isNegative: false, isCSG: false };
     } else {
-      ch.userData = { id: nextId(), kind: 'Group' };
+      ch.userData = { ...ch.userData, id: nextId(), kind: 'Group' };
     }
     new NodeHandle(ch);
   });
   modelRoot.add(obj);
+  autoOptimise(modelRoot);
   refreshAll();
   frameObject(obj);
   showToast(`Imported ${filename}`);

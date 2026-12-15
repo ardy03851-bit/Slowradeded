@@ -29,7 +29,7 @@ export const SHAPE_MENU = [
   ['ring', 'Ring', 'ring', { outerRadius: 0.5, innerRadius: 0.35, height: 0.2 }],
   ['arch', 'Arch', 'arch', { width: 1.6, height: 1.3, depth: 0.4, thickness: 0.3 }],
   ['bolt', 'Bolt', 'bolt', {}],
-  ['frame', 'Frame', 'frame', { size: [1, 0.8] }],
+  ['frame', 'Frame', 'frameShape', { size: [1, 0.8] }],
   ['bracket', 'Bracket', 'bracket', {}],
   ['arrow', 'Arrow', 'arrow', {}],
   ['cross', 'Cross', 'cross', {}],

@@ -4,7 +4,7 @@ import { PRESETS } from './data/presets.js';
 import { loadSpec, AI_SPEC } from './data/spec.js';
 import {
   canvas, camera, scene, applyEnv, ENV_ORDER, view, hooks, studioGrid,
-  frameObject, updateSelectionHelper, startLoop, controls,
+  frameObject, updateSelectionHelper, startLoop, controls, requestRender,
 } from './render/stage.js';
 import { settings } from './engine/materials.js';
 import { loadGraphics, buildGraphicsUI } from './render/quality.js';
@@ -18,10 +18,12 @@ import { initIO, importFiles } from './ui/io.js';
 import { showToast } from './ui/toast.js';
 import { actions, addShape, SHAPE_MENU } from './ui/actions.js';
 import { computeWorldBounds } from './engine/scene-graph.js';
+import { loadOptimise, setOptimise, optimiseScene, optimiseSummary, optimiseState } from './engine/optimise.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'bench.script.v1';
 hydrateIcons();
+loadOptimise();
 
 /* ---------- Reactive UI: any state change redraws the panels ---------- */
 let syncGraphics = null;
@@ -95,12 +97,14 @@ $('btnEnv').addEventListener('click', () => {
 });
 $('btnBloom').addEventListener('click', (e) => {
   view.bloom = !view.bloom;
+  requestRender();
   e.currentTarget.classList.toggle('active', view.bloom);
   e.currentTarget.setAttribute('aria-pressed', String(view.bloom));
 });
 $('btnGrid').addEventListener('click', (e) => {
   view.grid = !view.grid;
   studioGrid.visible = view.grid;
+  requestRender();
   e.currentTarget.classList.toggle('active', view.grid);
   e.currentTarget.setAttribute('aria-pressed', String(view.grid));
 });
@@ -126,8 +130,33 @@ $('btnWire').addEventListener('click', (e) => {
     if (!ch.isMesh) return;
     (Array.isArray(ch.material) ? ch.material : [ch.material]).forEach(m => { if (m && 'wireframe' in m) m.wireframe = view.wire; });
   });
+  requestRender();
 });
 $('btnFrame').addEventListener('click', () => frameObject(lastSelected() || modelRoot));
+
+/* ---------- Automatic model optimisation ---------- */
+const optimiseBtn = $('btnOptimise');
+function syncOptimiseBtn() {
+  const on = optimiseState.enabled;
+  optimiseBtn.classList.toggle('active', on);
+  optimiseBtn.setAttribute('aria-pressed', String(on));
+  optimiseBtn.title = on
+    ? 'Auto-optimise is on: every model is optimised after it is built (same look, less GPU work). Click to turn off'
+    : 'Auto-optimise is off: models keep their raw geometry. Click to turn on';
+}
+syncOptimiseBtn();
+optimiseBtn.addEventListener('click', () => {
+  const on = setOptimise(!optimiseState.enabled);
+  syncOptimiseBtn();
+  if (on) {
+    const line = optimiseSummary(optimiseScene(modelRoot));
+    showToast(line || 'Auto-optimise on — models stay identical, just lighter');
+    if (line) appendConsole(line, 'info');
+    refreshAll();
+  } else {
+    showToast('Auto-optimise off — new builds keep raw geometry');
+  }
+});
 
 /* ---------- Camera rail ---------- */
 document.querySelectorAll('#viewRail [data-view]').forEach(b => b.addEventListener('click', () => frameObject(lastSelected() || modelRoot, b.dataset.view)));
