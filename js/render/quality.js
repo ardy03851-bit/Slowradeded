@@ -31,7 +31,10 @@ const clamp = (v, a, b, d) => { const n = Number(v); return Number.isFinite(n) ?
 
 function applyAll() {
   const s = settings;
-  const dpr = clamp(s.resolution, 0.5, 3, 1.5);
+  // Cap total pixels so large HDR + MSAA targets can't exhaust GPU memory (context loss shows up as black frames).
+  const budget = COARSE ? 5.5e6 : 16e6;
+  const area = Math.max(1, window.innerWidth * window.innerHeight);
+  const dpr = Math.max(0.5, Math.min(clamp(s.resolution, 0.5, 3, 1.5), Math.sqrt(budget / area)));
   renderer.setPixelRatio(dpr);
   composer.setPixelRatio(dpr);
   const maxS = renderer.capabilities.maxSamples ?? 4;

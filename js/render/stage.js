@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { modelRoot, computeWorldBounds } from '../engine/scene-graph.js';
 import { state } from '../state.js';
@@ -160,6 +161,20 @@ export const bloomPass = new UnrealBloomPass(
 );
 const outputPass = new OutputPass();
 composer.addPass(renderPass);
+// Half-float targets overflow to Inf above 65504 and one NaN/Inf texel turns into a black square after
+// MSAA resolve, bloom blur and tone mapping. Scrub the HDR image before anything else touches it.
+composer.addPass(new ShaderPass({
+  name: 'SanitizeHDR',
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D( tDiffuse, vUv );
+      bool bad = any( isnan( c ) ) || any( isinf( c ) );
+      c = bad ? vec4( 0.0, 0.0, 0.0, 1.0 ) : clamp( c, vec4( 0.0 ), vec4( 64.0 ) );
+      gl_FragColor = c;
+    }`,
+}));
 composer.addPass(bloomPass);
 composer.addPass(outputPass);
 
