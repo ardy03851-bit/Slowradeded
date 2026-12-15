@@ -1,0 +1,19 @@
+{
+  "name": "slowradeded-3d-modeling-bench",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Procedural 3D modeling bench driven by AI-written scripts and CSG solid modeling.",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes http-server . -p 8080 -c-1",
+    "test": "node --import ./tests/register.js --test tests/",
+    "lint": "eslint js tests"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0",
+    "three": "0.183.0",
+    "three-bvh-csg": "0.0.18",
+    "three-mesh-bvh": "0.9.9"
+  }
+}

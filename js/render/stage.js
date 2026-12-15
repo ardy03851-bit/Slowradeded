@@ -1,0 +1,309 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { modelRoot, computeWorldBounds } from '../engine/scene-graph.js';
+import { state } from '../state.js';
+
+export const canvas = document.getElementById('viewport');
+export const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: 'high-performance',
+  preserveDrawingBuffer: true,
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.98;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+export const scene = new THREE.Scene();
+export const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.05, 500);
+camera.position.set(4.2, 2.9, 4.6);
+
+export const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.065;
+controls.rotateSpeed = 0.78;
+controls.panSpeed = 0.75;
+controls.zoomSpeed = 0.9;
+controls.maxDistance = 140;
+controls.minDistance = 0.25;
+controls.target.set(0, 0.8, 0);
+
+// Studio PMREM reflections (pure procedural, zero image textures)
+const pmrem = new THREE.PMREMGenerator(renderer);
+const studioEnvTex = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
+scene.environment = studioEnvTex;
+
+// Studio Light Rig
+export const keyLight = new THREE.DirectionalLight(0xfff6eb, 1.9);
+keyLight.position.set(7, 12, 8);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 0.5;
+keyLight.shadow.camera.far = 60;
+keyLight.shadow.camera.left = -10;
+keyLight.shadow.camera.right = 10;
+keyLight.shadow.camera.top = 10;
+keyLight.shadow.camera.bottom = -10;
+keyLight.shadow.bias = -0.0004;
+keyLight.shadow.normalBias = 0.018;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0x9ec5ff, 0.85);
+fillLight.position.set(-9, 6, -4);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xdceaff, 1.15);
+rimLight.position.set(-2, 7, -10);
+scene.add(rimLight);
+
+const hemiLight = new THREE.HemisphereLight(0xc8d8f0, 0x1a1e28, 0.55);
+scene.add(hemiLight);
+
+// Soft shadow catcher floor
+export const shadowFloor = new THREE.Mesh(
+  new THREE.PlaneGeometry(240, 240),
+  new THREE.ShadowMaterial({ opacity: 0.35 })
+);
+shadowFloor.rotation.x = -Math.PI / 2;
+shadowFloor.position.y = -0.001;
+shadowFloor.receiveShadow = true;
+scene.add(shadowFloor);
+
+// Procedural Anti-Aliased Infinite Studio Grid Shader
+export const gridMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  uniforms: {
+    uColorMinor: { value: new THREE.Color(0xffffff) },
+    uColorMajor: { value: new THREE.Color(0xffffff) },
+    uOpacity: { value: 0.20 },
+    uFadeDist: { value: 48.0 },
+  },
+  vertexShader: `
+    varying vec3 vWorldPos;
+    void main() {
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    varying vec3 vWorldPos;
+    uniform vec3 uColorMinor;
+    uniform vec3 uColorMajor;
+    uniform float uOpacity;
+    uniform float uFadeDist;
+
+    float gridLine(vec2 coord, float scale) {
+      vec2 g = abs(fract(coord / scale - 0.5) - 0.5) / fwidth(coord / scale);
+      float line = min(g.x, g.y);
+      return 1.0 - min(line, 1.0);
+    }
+
+    void main() {
+      float minor = gridLine(vWorldPos.xz, 1.0) * 0.45;
+      float major = gridLine(vWorldPos.xz, 5.0) * 0.95;
+      float dist = length(vWorldPos.xz);
+      float fade = 1.0 - smoothstep(uFadeDist * 0.28, uFadeDist, dist);
+
+      vec3 col = mix(uColorMinor, uColorMajor, step(0.1, major));
+      float alpha = max(minor, major) * uOpacity * fade;
+
+      // Subtle axis highlight
+      float xAxis = (1.0 - min(abs(vWorldPos.z) / fwidth(vWorldPos.z), 1.0)) * 0.22 * fade;
+      float zAxis = (1.0 - min(abs(vWorldPos.x) / fwidth(vWorldPos.x), 1.0)) * 0.22 * fade;
+      if (xAxis > 0.01) { col = vec3(0.72, 0.38, 0.42); alpha = max(alpha, xAxis); }
+      if (zAxis > 0.01) { col = vec3(0.38, 0.56, 0.82); alpha = max(alpha, zAxis); }
+
+      if (alpha < 0.004) discard;
+      gl_FragColor = vec4(col, alpha);
+    }
+  `
+});
+export const studioGrid = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), gridMat);
+studioGrid.rotation.x = -Math.PI / 2;
+studioGrid.position.y = 0.0005;
+scene.add(studioGrid);
+
+// Post-Processing with WebGL2 MSAA + Selective UnrealBloom for Neon
+const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
+  type: THREE.HalfFloatType,
+  samples: 4,
+});
+export const composer = new EffectComposer(renderer, rt);
+const renderPass = new RenderPass(scene, camera);
+export const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.22, // strength (soft halo, no wash-out)
+  0.55, // radius
+  1.0   // threshold: only emissive neon blooms
+);
+const outputPass = new OutputPass();
+composer.addPass(renderPass);
+composer.addPass(bloomPass);
+composer.addPass(outputPass);
+
+// Model root & user accent lights root
+scene.add(modelRoot);
+
+export const userLightsRoot = new THREE.Group();
+scene.add(userLightsRoot);
+
+// Selection Highlight Box
+export const selectionBox = new THREE.BoxHelper(new THREE.Object3D(), 0x7cb4ff);
+selectionBox.visible = false;
+scene.add(selectionBox);
+
+// Environment Presets
+export const ENV_PRESETS = {
+  obsidian: {
+    label: 'Obsidian',
+    bg: 0x12151b,
+    fog: [0x12151b, 24, 95],
+    key: [0xfff1e0, 1.9],
+    fill: [0x8cb8ff, 0.85],
+    rim: [0xdceaff, 0.9],
+    hemi: [0xc8d8f0, 0x161a24, 0.52],
+    envIntensity: 1.0,
+    exposure: 0.98,
+    shadowOpacity: 0.46,
+    gridColor: 0xffffff,
+    gridOpacity: 0.09,
+  },
+  gallery: {
+    label: 'Gallery',
+    bg: 0xc9ced7,
+    fog: [0xc9ced7, 28, 110],
+    key: [0xffffff, 1.7],
+    fill: [0xdbe8ff, 0.95],
+    rim: [0xffffff, 0.85],
+    hemi: [0xffffff, 0x9aa4b2, 0.7],
+    envIntensity: 0.95,
+    exposure: 0.94,
+    shadowOpacity: 0.22,
+    gridColor: 0x1e293b,
+    gridOpacity: 0.08,
+  },
+  dusk: {
+    label: 'Dusk',
+    bg: 0x14111c,
+    fog: [0x14111c, 22, 90],
+    key: [0xffc08a, 1.9],
+    fill: [0x5e7ce2, 0.95],
+    rim: [0xffd0a6, 1.0],
+    hemi: [0xc29eff, 0x1c1426, 0.55],
+    envIntensity: 0.9,
+    exposure: 0.96,
+    shadowOpacity: 0.44,
+    gridColor: 0xf4c7a8,
+    gridOpacity: 0.08,
+  },
+  void: {
+    label: 'Void',
+    bg: 0x07090d,
+    fog: [0x07090d, 26, 95],
+    key: [0xdbe9ff, 1.65],
+    fill: [0x5a78b0, 0.55],
+    rim: [0x99c6ff, 1.0],
+    hemi: [0x6e85a8, 0x080a10, 0.28],
+    envIntensity: 0.72,
+    exposure: 1.0,
+    shadowOpacity: 0.55,
+    gridColor: 0x7cb4ff,
+    gridOpacity: 0.08,
+  },
+};
+export const ENV_ORDER = ['obsidian', 'gallery', 'dusk', 'void'];
+export const view = { env: 'obsidian', bloom: true, grid: true, wire: false };
+export const hooks = { onEnv: () => {} };
+
+export function applyEnv(name) {
+  const key = String(name || 'obsidian').toLowerCase();
+  const p = ENV_PRESETS[key] || ENV_PRESETS.obsidian;
+  view.env = ENV_PRESETS[key] ? key : 'obsidian';
+  scene.background = new THREE.Color(p.bg);
+  scene.fog = new THREE.Fog(p.fog[0], p.fog[1], p.fog[2]);
+  keyLight.color.setHex(p.key[0]);
+  keyLight.intensity = p.key[1];
+  fillLight.color.setHex(p.fill[0]);
+  fillLight.intensity = p.fill[1];
+  rimLight.color.setHex(p.rim[0]);
+  rimLight.intensity = p.rim[1];
+  hemiLight.color.setHex(p.hemi[0]);
+  hemiLight.groundColor.setHex(p.hemi[1]);
+  hemiLight.intensity = p.hemi[2];
+  scene.environmentIntensity = p.envIntensity;
+  renderer.toneMappingExposure = p.exposure;
+  shadowFloor.material.opacity = p.shadowOpacity;
+  gridMat.uniforms.uColorMinor.value.setHex(p.gridColor);
+  gridMat.uniforms.uColorMajor.value.setHex(p.gridColor);
+  gridMat.uniforms.uOpacity.value = p.gridOpacity;
+  hooks.onEnv(p.label);
+}
+applyEnv('obsidian');
+
+
+
+/* ---------- Camera framing, shadows, selection helper, resize, loop ---------- */
+export function fitShadowFrustum() {
+  const b = computeWorldBounds(modelRoot);
+  const extent = Math.max(4, Math.max(b.size[0], b.size[1], b.size[2]) * 1.45);
+  const sc = keyLight.shadow.camera;
+  sc.left = -extent; sc.right = extent; sc.top = extent; sc.bottom = -extent;
+  sc.near = 0.5;
+  sc.far = extent * 5 + 25;
+  keyLight.target.position.set(b.center[0], b.center[1], b.center[2]);
+  keyLight.target.updateMatrixWorld();
+  sc.updateProjectionMatrix();
+}
+
+export function frameObject(obj) {
+  const b = computeWorldBounds(obj);
+  const maxDim = Math.max(b.size[0], b.size[1], b.size[2], 0.5);
+  const dist = (maxDim / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))) * 1.65;
+  const dir = new THREE.Vector3(0.75, 0.52, 0.85).normalize();
+  controls.target.set(b.center[0], b.center[1], b.center[2]);
+  camera.position.copy(controls.target).addScaledVector(dir, dist);
+  controls.update();
+}
+
+export function updateSelectionHelper() {
+  const primary = state.selected[state.selected.length - 1];
+  if (primary && primary.parent) {
+    selectionBox.setFromObject(primary);
+    selectionBox.visible = true;
+  } else {
+    selectionBox.visible = false;
+  }
+}
+
+export function handleResize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  bloomPass.setSize(w, h);
+}
+
+export function renderFrame() {
+  controls.update();
+  if (selectionBox.visible) selectionBox.update();
+  if (view.bloom) composer.render();
+  else renderer.render(scene, camera);
+}
+
+export function startLoop() {
+  window.addEventListener('resize', handleResize);
+  renderer.setAnimationLoop(renderFrame);
+}

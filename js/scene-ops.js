@@ -1,0 +1,60 @@
+import { modelRoot } from './engine/scene-graph.js';
+import { resetPrefabs } from './engine/script-api.js';
+import { userLightsRoot, selectionBox, fitShadowFrustum, updateSelectionHelper } from './render/stage.js';
+import { state, notify } from './state.js';
+
+function disposeObject(root) {
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.geometry?.dispose?.();
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    mats.forEach(m => m?.dispose?.());
+    const saved = o.userData?.savedMaterial;
+    (Array.isArray(saved) ? saved : [saved]).forEach(m => m?.dispose?.());
+  });
+}
+
+export function clearScene() {
+  while (modelRoot.children.length) {
+    const ch = modelRoot.children[0];
+    modelRoot.remove(ch);
+    disposeObject(ch);
+  }
+  while (userLightsRoot.children.length) userLightsRoot.remove(userLightsRoot.children[0]);
+  resetPrefabs();
+  state.selected = [];
+  selectionBox.visible = false;
+  refreshAll();
+}
+
+/** Remove (and dispose) a node from the scene. */
+export function deleteNodes(nodes) {
+  for (const o of nodes) {
+    o.parent?.remove(o);
+    disposeObject(o);
+  }
+  state.selected = [];
+  refreshAll();
+}
+
+export function sceneStats() {
+  let parts = 0, tris = 0;
+  modelRoot.traverse(o => {
+    if (!o.isMesh) return;
+    parts++;
+    const g = o.geometry;
+    if (g) tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
+  });
+  return { parts, tris: Math.round(tris) };
+}
+
+/** Recompute stats, shadow frustum and notify every panel. */
+export function refreshAll() {
+  const { parts, tris } = sceneStats();
+  document.getElementById('statParts').textContent = `${parts} ${parts === 1 ? 'part' : 'parts'}`;
+  document.getElementById('statTris').textContent = `${tris.toLocaleString()} tris`;
+  fitShadowFrustum();
+  updateSelectionHelper();
+  notify();
+}
+

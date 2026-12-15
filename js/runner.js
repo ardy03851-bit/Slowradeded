@@ -1,0 +1,70 @@
+import * as THREE from 'three';
+import { createScriptAPI } from './engine/script-api.js';
+import { clearScene, refreshAll } from './scene-ops.js';
+import { camera, controls, userLightsRoot, applyEnv, frameObject } from './render/stage.js';
+import { modelRoot } from './engine/scene-graph.js';
+
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+const consoleOut = document.getElementById('consoleOut');
+const statusDot = document.getElementById('statusDot');
+let running = false;
+
+export function appendConsole(msg, cls = '') {
+  const line = document.createElement('div');
+  line.className = `log-line ${cls}`;
+  line.textContent = msg;
+  consoleOut.appendChild(line);
+  consoleOut.scrollTop = consoleOut.scrollHeight;
+}
+
+/** Bridge between the pure engine API and the live viewport. */
+const host = {
+  clear: clearScene,
+  env: applyEnv,
+  frameAll: () => frameObject(modelRoot),
+  log: (msg) => appendConsole(msg, 'info'),
+  camera({ pos, target, fov } = {}) {
+    if (fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+    if (pos) camera.position.set(pos[0], pos[1], pos[2]);
+    if (target) controls.target.set(target[0], target[1], target[2]);
+    controls.update();
+  },
+  light({ pos = [0, 3, 0], color = '#ffffff', intensity = 2.0, distance = 14 } = {}) {
+    const l = new THREE.PointLight(new THREE.Color(color), intensity, distance, 1.5);
+    l.position.set(pos[0], pos[1], pos[2]);
+    userLightsRoot.add(l);
+    return l;
+  },
+};
+
+export async function runScript(code, { append = false } = {}) {
+  if (running) { appendConsole('A script is already running.', 'err'); return; }
+  running = true;
+  statusDot.className = 'stat-dot busy';
+  if (!append) {
+    consoleOut.innerHTML = '';
+    clearScene();
+  }
+  const t0 = performance.now();
+  try {
+    const api = createScriptAPI(host);
+    const fn = new AsyncFunction(...Object.keys(api), code);
+    await fn(...Object.values(api));
+    statusDot.className = 'stat-dot';
+    appendConsole(`Executed cleanly in ${(performance.now() - t0).toFixed(1)} ms.`, 'ok');
+  } catch (err) {
+    statusDot.className = 'stat-dot err';
+    appendConsole(`Error: ${err.message}`, 'err');
+    console.error(err);
+  } finally {
+    running = false;
+    refreshAll();
+  }
+}
+
+let sharedApi = null;
+/** Lazily created API instance used by toolbar actions (same tools scripts get). */
+export function getApi() {
+  if (!sharedApi) sharedApi = createScriptAPI(host);
+  return sharedApi;
+}
