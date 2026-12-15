@@ -10,6 +10,7 @@ export const stubHost = {
   camera: () => {},
   frameAll: () => {},
   light: () => ({}),
+  view: () => {},
   log: (m) => logs.push(m),
 };
 

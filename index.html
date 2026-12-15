@@ -32,6 +32,10 @@
 </script>
 <link rel="stylesheet" href="css/style.css" />
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.183.0/build/three.module.js" crossorigin />
+<script>
+  // Motion mode is applied before first paint. Default: full animations, even when iOS/macOS "Reduce Motion" is on.
+  try { document.documentElement.dataset.motion = localStorage.getItem('motion') === 'gentle' ? 'gentle' : 'full'; } catch (e) { document.documentElement.dataset.motion = 'full'; }
+</script>
 </head>
 <body>
 
@@ -66,6 +70,7 @@
   <button class="btn icon-only active" id="btnBloom" aria-pressed="true" title="Toggle neon bloom"><i data-icon="sparkle"></i></button>
   <button class="btn icon-only active" id="btnGrid" aria-pressed="true" title="Toggle grid (G)"><i data-icon="grid"></i></button>
   <button class="btn icon-only" id="btnWire" aria-pressed="false" title="Toggle wireframe (W)"><i data-icon="wire"></i></button>
+  <button class="btn icon-only" id="btnMotion" aria-pressed="false" title="Gentle motion: fades instead of sliding"><i data-icon="motion"></i></button>
   <button class="btn icon-only" id="btnFrame" title="Frame model (F)"><i data-icon="frame"></i></button>
   <button class="btn icon-only" id="btnHelp" title="Help &amp; shortcuts (?)"><i data-icon="help"></i></button>
 </header>

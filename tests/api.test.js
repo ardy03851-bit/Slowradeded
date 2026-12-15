@@ -167,3 +167,21 @@ test('colour and math helpers', () => {
   const r1 = api.rand(5), r2 = api.rand(5);
   assert.equal(r1(), r2());
 });
+
+import { drainIssues } from '../js/engine/validate.js';
+test('validator flags typos, unknown materials and bad vectors without throwing', () => {
+  const api = freshApi();
+  drainIssues();
+  api.box({ colour: '#fff', mat: 'metall', pos: [1, 2], size: 'big' });
+  const msgs = drainIssues().join('\n');
+  assert.match(msgs, /unknown option "colour" is ignored \(did you mean "color"/);
+  assert.match(msgs, /did you mean "metal"/);
+  assert.match(msgs, /pos must be \[x, y, z\]/);
+  assert.match(msgs, /size must be/);
+});
+test('validator is quiet on valid calls', () => {
+  const api = freshApi();
+  drainIssues();
+  api.cylinder({ radius: 0.3, height: 1, mat: 'rubber', color: '#223344', pos: [0, 1, 0] });
+  assert.deepEqual(drainIssues(), []);
+});

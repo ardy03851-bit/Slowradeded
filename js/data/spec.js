@@ -3,7 +3,7 @@ export const AI_SPEC = { text: 'Loading specification…' };
 
 export async function loadSpec() {
   try {
-    const res = await fetch(new URL('../../assets/ai-3d-modeling-spec.txt', import.meta.url));
+    const res = await fetch(new URL('../../assets/ai-3d-modeling-spec.txt?v=3', import.meta.url), { cache: 'no-cache' });
     if (!res.ok) throw new Error(res.statusText);
     AI_SPEC.text = await res.text();
   } catch (err) {

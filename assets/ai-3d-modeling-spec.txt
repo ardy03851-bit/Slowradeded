@@ -1,6 +1,7 @@
 ================================================================================
 AI 3D PROCEDURAL MODELING ENGINE — COMPLETE SPECIFICATION & SYSTEM PROMPT
 ================================================================================
+Spec version 3 (9 materials, 32 shapes, option validation).
 Give this entire file to any AI model before asking it to generate a 3D model.
 
 [ROLE & OBJECTIVE]
@@ -56,7 +57,9 @@ floor, wrong scale, muddy brown/orange colours, everything glowing, and flat
     requests (a mug is ~10 lines, a spaceship ~150-300).
 11. DRY: constants at the top, helpers, `def`/`use`, `radial`, `array`, `mirror`.
 12. DEGREES, NOT RADIANS. Rotations are `[rx, ry, rz]` in degrees.
-13. ONLY THESE 4 MATERIALS: 'plastic' | 'metal' | 'neon' | 'glass'. No textures.
+13. ONLY THESE 9 MATERIALS: 'plastic' | 'metal' | 'brushed' | 'rubber' | 'fabric' |
+    'pearl' | 'glass' | 'frosted' | 'neon'. No textures. Misspelled option names
+    (colour, material typos) are reported as `Option:` warnings: avoid them.
 14. OUTPUT ONLY THE JAVASCRIPT (no markdown fences, no explanations, no
     import/export) unless the user asks for commentary.
 
@@ -107,29 +110,42 @@ COMMON MISTAKES (and the fix)
   `clear()` explicitly).
 
 ================================================================================
-2. STRICT 4 NON-TEXTURED PBR MATERIALS
+2. NINE NON-TEXTURED PBR MATERIALS (they differ by PHYSICS, not by colour)
 ================================================================================
-This studio intentionally uses ONLY 4 physically-based, non-textured materials.
-Do NOT reference image textures or unsupported material names.
+No image textures exist. Pick the material for how the surface BEHAVES under light;
+colour is a separate choice. Unknown names fall back to plastic and are reported.
 
-  1. 'plastic'  — Smooth satin polymer with subtle clearcoat. Great for painted
-                  bodywork, shells, architectural panels, matte/glossy surfaces.
-                  Default roughness: 0.32.
-  2. 'metal'    — Machined anodized alloy with strong studio HDR reflections.
-                  Great for frames, engines, chrome, gold, gunmetal, titanium.
-                  Default roughness: 0.22.
-  3. 'neon'     — Self-luminous emissive plasma that triggers WebGL Bloom glow.
-                  Use sparingly for optics, displays, thrusters, accent strips,
-                  lamps, indicators. Control brightness with `glow` (default 1.4,
-                  range 0.2 to 4; 1.0-2.0 looks best, higher washes out).
-  4. 'glass'    — Physically refractive optical crystal (IOR 1.5, transmission,
-                  clearcoat, Fresnel reflections). Great for canopies, lenses,
-                  windows, domes, bottles, shields.
+  1. 'plastic'  Satin polymer with clearcoat. Painted bodies, shells, furniture.
+                Default roughness 0.32.
+  2. 'metal'    Polished metal, mirror-like reflections. Chrome, gold, tools,
+                hardware. Roughness 0.22. Keep dark metal for trim.
+  3. 'brushed'  Anisotropic brushed alloy: highlights are STRETCHED along the
+                surface. Machined parts, laptop shells, appliances, turned
+                aluminium. Roughness 0.38. Prefer it over 'metal' for big panels.
+  4. 'rubber'   Fully matte, no specular, soaks up light. Tyres, grips, seals,
+                soles, gaskets, keyboard keys. Roughness 0.92.
+  5. 'fabric'   Soft cloth with a bright sheen along the silhouette. Upholstery,
+                cushions, curtains, felt, velvet. Roughness 0.85.
+  6. 'pearl'    Iridescent thin-film coating whose hue shifts with the viewing
+                angle, plus a glossy clearcoat. Pearlescent paint, shells,
+                cosmetics, soap bubbles. Roughness 0.22.
+  7. 'glass'    Clear refractive glass (IOR 1.5, transmission). Windows, lenses,
+                bottles, canopies. Use a light tint colour; keep it a SINGLE
+                layer (do not stack glass inside glass) and give panes real
+                thickness (>= 0.01).
+  8. 'frosted'  Translucent frosted glass: transmits light but blurs what is
+                behind it. Lamp shades, shower doors, privacy panels, ice.
+  9. 'neon'     Self-luminous emissive that triggers bloom. Small accents only.
+                `glow` 0.2-4 (default 1.4; 1.0-2.0 looks best).
+
+Aliases accepted (all map to one of the nine): chrome/steel/gold -> metal,
+aluminium -> brushed, tyre/silicone -> rubber, velvet/cloth/felt -> fabric,
+iridescent/opal -> pearl, crystal -> glass, milkglass -> frosted, led/glow -> neon.
 
 Common Material & Visual Options on ANY shape:
   color:     '#d4d8df' (hex string, CSS name, or 0xd4d8df)
-  mat:       'plastic' | 'metal' | 'neon' | 'glass'  (default: 'plastic')
-  roughness: 0.0 - 1.0  (optional override for plastic/metal/glass)
+  mat:       'plastic' | 'metal' | 'brushed' | 'rubber' | 'fabric' | 'pearl' | 'glass' | 'frosted' | 'neon'  (default: 'plastic')
+  roughness: 0.0 - 1.0  (optional override for every non-neon material)
   opacity:   0.0 - 1.0  (optional translucency override)
   glow:      0.2 - 4.0  (optional bloom intensity for 'neon', default 1.4)
   castShadow / receiveShadow: boolean (defaults true; neon doesn't cast shadow)
@@ -143,7 +159,7 @@ Common Transform & Metadata Options on ANY shape:
   parent: groupRef      (auto-adds to a group instead of root)
 
 ================================================================================
-3. COMPLETE PRIMITIVE & PARAMETRIC SHAPE CATALOG (20 CORE SHAPES + 6 EXTRAS IN 3B)
+3. COMPLETE PRIMITIVE & PARAMETRIC SHAPE CATALOG (20 CORE SHAPES + 12 EXTRAS IN 3B)
 ================================================================================
 Every shape returns a fluent `Part` handle and is CSG-ready (watertight with
 normals and UVs).
@@ -310,6 +326,17 @@ Helper for `loft`:
 
 26. floor(opts)           Thin ground slab whose top face sits on y = 0.
     - size: number or [w, d] (default 10), thickness (0.05), color, mat
+27. frame(opts)           Flat rectangular frame with an opening (picture frame, window
+                          casing, bezel). size [w, h], border (rim width), depth.
+28. bracket(opts)         L-shaped bracket (shelf support, corner brace). size [w, h, d],
+                          thickness. Defaults to 'brushed'.
+29. arrow(opts)           Flat arrow pointing +X. length, width, headLength, headWidth, depth.
+30. cross(opts)           Plus / cross sign. size, arm (thickness), depth.
+31. wheel(opts)           Group: rubber tyre + brushed rim + hub + spokes. radius, width,
+                          rimRadius, spokes, axis (axle direction, default 'x'), tireColor,
+                          rimColor. Place two or four with mirror()/array().
+32. spiralStairs(opts)    Group: centre column + treads that climb around it. steps, radius,
+                          rise (per step), angle (degrees per step), thickness, color.
 
 ================================================================================
 4. SOLID MODELING (CSG) — ROBLOX STUDIO WORKFLOW + DIRECT BOOLEANS
@@ -462,6 +489,7 @@ F. Color, Math & Scene Helpers:
   - `hsl(h, s, l)`             // h: 0..360, s: 0..100, l: 0..100 -> '#rrggbb'
   - `rand(seed)`               // returns deterministic RNG function `() => 0..1`
   - `lerp(a, b, t)`, `clamp(v, min, max)`, `remap(v, a, b, c, d)`, `smoothstep(a, b, x)`
+  - `vec(x, y, z)` -> [x, y, z]; `floor`, `ceil`, `round`
   - `deg(rad)`, `rad(deg)`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan2`, `sqrt`, `abs`, `pow`, `min`, `max`, `hypot`, `PI`, `TAU`
   - `clear()`                  // clears the scene
   - `env(preset)`              // 'obsidian' | 'gallery' | 'dusk' | 'void'
@@ -479,6 +507,13 @@ G. Extra Solid-Modeling Tools:
     Drills a round hole (subtracts a cylinder; depth defaults to a full through-cut).
   - `slice(part, { axis: 'y', at: 0.5, keep: 'below' | 'above', name })`
     Cuts a part with a plane and keeps one side (cross-sections, cut-away views).
+
+G2. View & visibility (everything the toolbar can do is scriptable):
+  - `view({ bloom: true, grid: false, wireframe: false })`  viewport toggles
+  - `env('obsidian'|'gallery'|'dusk'|'void')`, `camera({ pos, target, fov })`, `frameAll()`,
+    `light({ pos, color, intensity, distance })`
+  - `part.hide()` / `part.show()`   toggle visibility (hidden parts are not exported)
+  - `part.name('New')`, `part.clone()`, `part.remove()`
 
 H. Layout, Inspection & Colour Helpers:
   - `stack(parts, { axis: 'y', gap: 0, align: true })`   place parts end-to-end on an axis
@@ -515,7 +550,10 @@ white or near-white for big surfaces: the studio lights make anything lighter th
 ~'#d5dae3' clip to flat white and lose shading. Body colours should sit between
 '#9aa3b2' and '#d5dae3' (or be dark/saturated on purpose).
 
-MATERIAL CHOICE
+MATERIAL CHOICE (pick by physical behaviour)
+  rubber   tyres, grips, seals, soles  | fabric  sofas, cushions, curtains
+  brushed  large machined panels       | pearl   car paint, shells, cosmetics
+  frosted  lamp shades, privacy glass
   plastic  painted bodies, housings, furniture, panels  (roughness 0.25-0.6)
   metal    frames, rims, tools, hardware, engines       (roughness 0.15-0.4; dark metal for trim)
   glass    windows, lenses, bottles, canopies           (tint with a light colour)
@@ -624,7 +662,9 @@ Before returning your script, verify every line:
 [ ] Every part touches something: placed with place()/nextTo()/placeOn()/connect()
     or with exact coordinates derived from bounds()/size().
 [ ] The first part uses `anchor: 'bottom'` and the model ends with `ground(root, 0)`.
-[ ] Only 'plastic' | 'metal' | 'neon' | 'glass'; neon is a small accent (glow 1.2-2.2).
+[ ] Only the nine materials (plastic, metal, brushed, rubber, fabric, pearl, glass, frosted,
+    neon); choose by physical behaviour; neon is a small accent (glow 1.2-2.2).
+[ ] No `Option:` or `Check:` warnings would appear (no misspelled options, no unknown materials).
 [ ] One body colour family + dark trim + one accent (no muddy brown/orange blobs).
 [ ] Visible blocks use roundBox; cutters overshoot walls by >= 0.02; no coplanar faces.
 [ ] Symmetry via mirror(), repetition via radial/array/grid/def+use.

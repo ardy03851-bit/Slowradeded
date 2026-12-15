@@ -1,3 +1,4 @@
+import { validateOptions } from './validate.js';
 import * as THREE from 'three';
 import { createMaterial, normalizeMatType, clampGlow, NEON_GAIN } from './materials.js';
 import { ensureCSGReady } from './geometry.js';
@@ -195,7 +196,8 @@ export class NodeHandle {
         mats.forEach(m => {
           m.color?.set(hex);
           if (m.userData?.matType === 'neon') m.emissive?.set(hex);
-          if (m.userData?.matType === 'glass' && m.attenuationColor) m.attenuationColor.set(hex);
+          if (m.attenuationColor) m.attenuationColor.set(hex);
+          if (m.sheenColor) m.sheenColor.set(hex).lerp(new THREE.Color('#ffffff'), 0.55);
           if (m.userData) m.userData.baseColor = '#' + new THREE.Color(hex).getHexString();
         });
       }
@@ -240,7 +242,7 @@ export class NodeHandle {
       if (ch.isMesh && !ch.userData.isNegative) {
         const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
         mats.forEach(m => {
-          m.transparent = val < 1 || m.userData?.matType === 'glass';
+          m.transparent = val < 1 || m.transmission > 0;
           m.opacity = val;
           if (m.userData) m.userData.opacity = val;
         });
@@ -285,6 +287,9 @@ export class NodeHandle {
     if (opts.name) h.name(opts.name);
     return h;
   }
+  /** Hide this part/group from view (and from export). */
+  hide() { this._obj.visible = false; return this; }
+  show() { this._obj.visible = true; return this; }
   remove() {
     if (this._obj.parent) this._obj.parent.remove(this._obj);
     return this;
@@ -317,6 +322,7 @@ export function deepCloneNode(src) {
 }
 
 export function buildPart(geometry, kind, opts = {}) {
+  validateOptions(kind, opts);
   const matType = normalizeMatType(opts.mat || opts.material || 'plastic');
   const mat = createMaterial(matType, opts.color ?? '#dce2ec', {
     roughness: opts.roughness,

@@ -191,3 +191,22 @@ test('outline lists every node with size', () => {
   assert.match(o, /Rig/);
   assert.match(o, /Leg/);
 });
+
+test('new shapes build with real size', () => {
+  const api = freshApi();
+  for (const fn of ['frame', 'bracket', 'arrow', 'cross', 'wheel', 'spiralStairs']) {
+    const p = api[fn]({});
+    assert.ok(p && p._obj, fn + ' returns a handle');
+    const b = api.bounds(p);
+    assert.ok(b.size.every(v => v > 0.01), fn + ' has real size');
+  }
+});
+
+test('all nine materials create and accept edits', () => {
+  const api = freshApi();
+  for (const m of ['plastic', 'metal', 'brushed', 'rubber', 'fabric', 'pearl', 'glass', 'frosted', 'neon']) {
+    const p = api.box({ mat: m, color: '#3a7bd5' });
+    p.color('#d54a3a').roughness(0.5).opacity(0.8);
+    assert.equal(p._obj.material.userData.matType, m);
+  }
+});

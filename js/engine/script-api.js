@@ -1,3 +1,4 @@
+import { reportIssue } from './validate.js';
 import * as THREE from 'three';
 import {
   makeRoundedBoxGeometry, makeWedgeGeometry, makeCornerWedgeGeometry, makeDomeGeometry,
@@ -440,6 +441,8 @@ export function createScriptAPI(host) {
     camera: (o = {}) => host.camera(o),
     frameAll: () => host.frameAll(),
     light: (o = {}) => host.light(o),
+    /** Viewport toggles: view({ bloom, grid, wireframe }) all booleans. Unknown keys are reported. */
+    view: (o = {}) => { const bad = Object.keys(o).filter(k => !['bloom', 'grid', 'wireframe'].includes(k)); if (bad.length) reportIssue(`view: unknown option "${bad.join(', ')}" (valid: bloom, grid, wireframe).`); return host.view ? host.view(o) : undefined; },
     log: (...args) => host.log(args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ')),
     yieldFrame: () => new Promise(r => requestAnimationFrame(r)),
     THREE,

@@ -16,7 +16,7 @@ const KIND_ICON = {
   Gear: 'gear', Star: 'star', Stairs: 'stairs', Helix: 'helix', Polyhedron: 'polyhedron', Truss: 'grid',
   Group: 'group', Union: 'union', Subtract: 'subtract', Intersect: 'intersect', Hollow: 'hollow',
 };
-const MAT_ICON = { neon: 'neon', metal: 'metal', glass: 'glass', plastic: 'plastic' };
+const MAT_ICON = { neon: 'neon', metal: 'metal', glass: 'glass', plastic: 'plastic', brushed: 'brushed', rubber: 'rubber', fabric: 'fabric', pearl: 'pearl', frosted: 'frosted' };
 
 const matOf = (obj) => (Array.isArray(obj.material) ? obj.material[0] : obj.material);
 

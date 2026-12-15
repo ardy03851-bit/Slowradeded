@@ -16,6 +16,7 @@ export const renderer = new THREE.WebGLRenderer({
   preserveDrawingBuffer: true,
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.transmissionResolutionScale = 1;
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -30,11 +31,6 @@ camera.position.set(4.2, 2.9, 4.6);
 export const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.dampingFactor = 0.065;
-// Respect the OS "reduce motion" setting (iPad accessibility): orbiting stops the moment the finger does.
-const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-const applyMotionPref = () => { controls.enableDamping = !motionQuery?.matches; };
-applyMotionPref();
-motionQuery?.addEventListener?.('change', applyMotionPref);
 controls.rotateSpeed = 0.78;
 controls.panSpeed = 0.75;
 controls.zoomSpeed = 0.9;
@@ -51,7 +47,8 @@ scene.environment = studioEnvTex;
 export const keyLight = new THREE.DirectionalLight(0xfff6eb, 1.9);
 keyLight.position.set(7, 12, 8);
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(2048, 2048);
+const COARSE = !!window.matchMedia?.('(pointer: coarse)').matches;
+keyLight.shadow.mapSize.set(COARSE ? 2048 : 4096, COARSE ? 2048 : 4096);
 keyLight.shadow.camera.near = 0.5;
 keyLight.shadow.camera.far = 60;
 keyLight.shadow.camera.left = -10;
@@ -59,7 +56,8 @@ keyLight.shadow.camera.right = 10;
 keyLight.shadow.camera.top = 10;
 keyLight.shadow.camera.bottom = -10;
 keyLight.shadow.bias = -0.0004;
-keyLight.shadow.normalBias = 0.018;
+keyLight.shadow.normalBias = 0.02;
+keyLight.shadow.radius = 3;
 scene.add(keyLight);
 
 const fillLight = new THREE.DirectionalLight(0x9ec5ff, 0.85);
@@ -143,7 +141,7 @@ scene.add(studioGrid);
 // Post-Processing with WebGL2 MSAA + Selective UnrealBloom for Neon
 const rt = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, {
   type: THREE.HalfFloatType,
-  samples: window.matchMedia?.('(pointer: coarse)').matches ? 2 : 4, // lighter MSAA on tablets
+  samples: 4,
 });
 export const composer = new EffectComposer(renderer, rt);
 const renderPass = new RenderPass(scene, camera);

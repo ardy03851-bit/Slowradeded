@@ -121,6 +121,71 @@ export function createExtraTools(api) {
       }, { pos: o.pos, rot: o.rot, scale: o.scale, parent: o.parent });
     },
 
+    /** Flat picture-frame: rectangle with a rectangular opening. size [w,h], border = rim width, depth = thickness. */
+    frame(o = {}) {
+      const [w, h] = Array.isArray(o.size) ? o.size : [o.size ?? 1, o.size ?? 1];
+      const b = Math.min(o.border ?? Math.min(w, h) * 0.12, Math.min(w, h) / 2 - 0.01);
+      return api.extrude({ name: 'Frame', ...o, size: undefined, depth: o.depth ?? 0.08,
+        points: [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]],
+        holes: [[[-w / 2 + b, -h / 2 + b], [w / 2 - b, -h / 2 + b], [w / 2 - b, h / 2 - b], [-w / 2 + b, h / 2 - b]]] });
+    },
+
+    /** L-shaped bracket. size [width(x), height(y), depth(z)], thickness of both legs. */
+    bracket(o = {}) {
+      const [w, h, d] = Array.isArray(o.size) ? o.size : [o.size ?? 0.6, o.size ?? 0.6, 0.2];
+      const t = Math.min(o.thickness ?? 0.08, w - 0.01, h - 0.01);
+      const x = w / 2, y = h / 2;
+      return api.extrude({ name: 'Bracket', mat: 'brushed', ...o, size: undefined, depth: d,
+        points: [[-x, -y], [x, -y], [x, -y + t], [-x + t, -y + t], [-x + t, y], [-x, y]] });
+    },
+
+    /** Flat arrow pointing +X. length, width (shaft), headLength, headWidth, depth. */
+    arrow(o = {}) {
+      const L = o.length ?? 1, sw = (o.width ?? 0.2) / 2, hl = Math.min(o.headLength ?? L * 0.4, L * 0.95), hw = (o.headWidth ?? (o.width ?? 0.2) * 2.2) / 2;
+      const x0 = -L / 2, xh = L / 2 - hl;
+      return api.extrude({ name: 'Arrow', ...o, depth: o.depth ?? 0.1,
+        points: [[x0, -sw], [xh, -sw], [xh, -hw], [L / 2, 0], [xh, hw], [xh, sw], [x0, sw]] });
+    },
+
+    /** Plus / cross sign in the XY plane. size = overall span, arm = arm thickness. */
+    cross(o = {}) {
+      const s2 = (o.size ?? 1) / 2, a = Math.min(o.arm ?? (o.size ?? 1) * 0.3, s2 * 2 - 0.01) / 2;
+      return api.extrude({ name: 'Cross', ...o, size: undefined, depth: o.depth ?? 0.15,
+        points: [[-a, -s2], [a, -s2], [a, -a], [s2, -a], [s2, a], [a, a], [a, s2], [-a, s2], [-a, a], [-s2, a], [-s2, -a], [-a, -a]] });
+    },
+
+    /** Wheel group: rubber tyre, brushed rim, hub and spokes. axis = axle direction (default 'x'). */
+    wheel(o = {}) {
+      const R = o.radius ?? 0.4, W = o.width ?? R * 0.55, rimR = o.rimRadius ?? R * 0.62;
+      const spokes = Math.max(0, Math.round(o.spokes ?? 5)), ax = String(o.axis ?? 'x').toLowerCase();
+      const rimColor = o.rimColor ?? o.color ?? '#aab2bf';
+      return api.group(o.name ?? 'Wheel', g => {
+        api.ring({ outerRadius: R, innerRadius: rimR * 0.96, height: W, axis: ax, mat: 'rubber', color: o.tireColor ?? '#1c1f26', name: 'Tyre', parent: g });
+        api.ring({ outerRadius: rimR, innerRadius: rimR * 0.86, height: W * 0.9, axis: ax, mat: 'brushed', color: rimColor, name: 'Rim', parent: g });
+        api.cylinder({ radius: rimR * 0.2, height: W * 0.8, axis: ax, mat: 'metal', color: rimColor, name: 'Hub', parent: g });
+        const map = { x: (c, s2) => [0, c, s2], y: (c, s2) => [c, 0, s2], z: (c, s2) => [c, s2, 0] };
+        const to = map[ax] || map.x;
+        for (let i = 0; i < spokes; i++) {
+          const a = (i / spokes) * Math.PI * 2;
+          api.connect(to(0, 0), to(Math.cos(a) * rimR * 0.9, Math.sin(a) * rimR * 0.9), { radius: rimR * 0.045, mat: 'brushed', color: rimColor, name: 'Spoke', parent: g });
+        }
+      }, { pos: o.pos, rot: o.rot, scale: o.scale, parent: o.parent });
+    },
+
+    /** Spiral staircase around a centre column. steps, radius, rise (per step), angle (deg per step). */
+    spiralStairs(o = {}) {
+      const n = Math.max(2, Math.round(o.steps ?? 12)), R = o.radius ?? 1, rise = o.rise ?? 0.2, ang = o.angle ?? 30;
+      const t = o.thickness ?? 0.06, col = o.color ?? '#8c94a3', cr = o.columnRadius ?? 0.1;
+      const len = R - cr, tw = Math.max(0.05, 2 * Math.PI * R * (ang / 360) * 1.05);
+      return api.group(o.name ?? 'Spiral Stairs', g => {
+        api.cylinder({ radius: cr, height: n * rise + t, pos: [0, (n * rise) / 2, 0], mat: 'brushed', color: o.columnColor ?? '#6f7886', name: 'Column', parent: g });
+        for (let i = 0; i < n; i++) {
+          const a = (i * ang * Math.PI) / 180, mid = cr + len / 2;
+          api.box({ size: [len, t, tw], pos: [Math.cos(a) * mid, (i + 1) * rise - t / 2, -Math.sin(a) * mid], rot: [0, ang * i, 0], mat: o.mat ?? 'plastic', color: col, name: 'Tread', parent: g });
+        }
+      }, { pos: o.pos, rot: o.rot, scale: o.scale, parent: o.parent });
+    },
+
     /** Thin ground slab whose top face sits on y = 0. */
     floor(o = {}) {
       const [w, d] = Array.isArray(o.size) ? o.size : [o.size ?? 10, o.size ?? 10];

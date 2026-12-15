@@ -73,6 +73,20 @@ $('btnGrid').addEventListener('click', (e) => {
   e.currentTarget.classList.toggle('active', view.grid);
   e.currentTarget.setAttribute('aria-pressed', String(view.grid));
 });
+const motionBtn = $('btnMotion');
+function syncMotionBtn() {
+  const gentle = document.documentElement.dataset.motion === 'gentle';
+  motionBtn.classList.toggle('active', gentle);
+  motionBtn.setAttribute('aria-pressed', String(gentle));
+}
+syncMotionBtn();
+motionBtn.addEventListener('click', () => {
+  const next = document.documentElement.dataset.motion === 'gentle' ? 'full' : 'gentle';
+  document.documentElement.dataset.motion = next;
+  try { localStorage.setItem('motion', next); } catch { /* private mode */ }
+  syncMotionBtn();
+  showToast(next === 'gentle' ? 'Gentle motion: fades only' : 'Full motion');
+});
 $('btnWire').addEventListener('click', (e) => {
   view.wire = settings.wireframe = !view.wire;
   e.currentTarget.classList.toggle('active', view.wire);

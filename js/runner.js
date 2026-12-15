@@ -1,7 +1,8 @@
+import { drainIssues } from './engine/validate.js';
 import * as THREE from 'three';
 import { createScriptAPI } from './engine/script-api.js';
 import { clearScene, refreshAll } from './scene-ops.js';
-import { camera, controls, userLightsRoot, applyEnv, frameObject } from './render/stage.js';
+import { camera, controls, userLightsRoot, applyEnv, frameObject, view } from './render/stage.js';
 import { modelRoot } from './engine/scene-graph.js';
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
@@ -22,6 +23,12 @@ const host = {
   clear: clearScene,
   env: applyEnv,
   frameAll: () => frameObject(modelRoot),
+  view(o = {}) {
+    const map = { bloom: ['btnBloom', 'bloom'], grid: ['btnGrid', 'grid'], wireframe: ['btnWire', 'wire'] };
+    for (const [k, [id, key]] of Object.entries(map)) {
+      if (o[k] !== undefined && Boolean(o[k]) !== view[key]) document.getElementById(id).click();
+    }
+  },
   log: (msg) => appendConsole(msg, 'info'),
   camera({ pos, target, fov } = {}) {
     if (fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -47,6 +54,7 @@ export async function runScript(code, { append = false } = {}) {
   }
   const t0 = performance.now();
   try {
+    drainIssues();
     const api = createScriptAPI(host);
     const fn = new AsyncFunction(...Object.keys(api), code);
     await fn(...Object.values(api));
@@ -54,6 +62,7 @@ export async function runScript(code, { append = false } = {}) {
     appendConsole(`Executed cleanly in ${(performance.now() - t0).toFixed(1)} ms.`, 'ok');
     // Self-check: surface the mistakes that make generated models look broken.
     try {
+      for (const w of drainIssues()) appendConsole(`Option: ${w}`, 'warn');
       for (const w of api.check({ log: false })) appendConsole(`Check: ${w}`, 'warn');
     } catch (e) { console.warn('check() failed', e); }
   } catch (err) {

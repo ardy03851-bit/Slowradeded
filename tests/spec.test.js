@@ -37,3 +37,18 @@ test('spec states the key placement and colour rules', () => {
     assert.ok(spec.includes(phrase), phrase);
   }
 });
+
+test('every public script function and node method is documented in the spec', () => {
+  const api = freshApi();
+  const missing = Object.keys(api).filter(n => typeof api[n] === 'function' && !new RegExp('\\b' + n + '\\b').test(spec));
+  const h = api.box({});
+  const protoMissing = Object.getOwnPropertyNames(Object.getPrototypeOf(h))
+    .filter(n => n !== 'constructor' && !n.startsWith('_') && !new RegExp('\\b' + n + '\\b').test(spec));
+  assert.deepEqual([...missing, ...protoMissing], []);
+});
+
+test('spec documents all nine materials and the new shapes', () => {
+  for (const w of ['brushed', 'rubber', 'fabric', 'pearl', 'frosted', 'frame(', 'bracket(', 'arrow(', 'cross(', 'wheel(', 'spiralStairs(']) {
+    assert.ok(spec.includes(w), w);
+  }
+});

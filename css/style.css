@@ -505,7 +505,7 @@ html, body {
 
 .mat-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 .mat-btn {
@@ -766,9 +766,6 @@ html, body {
 .splash.error img { animation: none; opacity: 0.6; }
 .splash.error .splash-title { color: var(--danger); }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-}
 
 .panel-body { min-height: 0; }
 #treeList { min-height: 130px; }
@@ -852,13 +849,6 @@ html, body {
 }
 html, body { overscroll-behavior: none; }
 
-/* Reduced motion: no movement anywhere, state changes are instant; the loader becomes a static mark */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  .side-panel, .cmd-drawer { transform: none !important; }
-  .loader-bar span { width: 100% !important; opacity: 0.6; }
-  .stat-dot.busy { opacity: 1; }
-}
 .tree-chev svg, .tree-eye svg, .tree-badge svg { width: 100%; height: 100%; stroke: currentColor; stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .tree-chev svg { width: 13px; height: 13px; transition: transform 0.15s ease; }
 .tree-chev.open svg { transform: rotate(90deg); }
@@ -875,3 +865,26 @@ html, body { overscroll-behavior: none; }
 .shape-menu { grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 8px; max-height: 30vh; }
 .shape-item { padding: 6px 0; gap: 3px; font-size: 10px; min-height: 0; }
 .shape-item svg { width: 18px; height: 18px; }
+
+.mat-btn { height: 36px; font-size: 12px; padding: 0 2px; }
+.tree-badge.mat-brushed { color: #b9c2d0; }
+.tree-badge.mat-rubber { color: #9aa0aa; }
+.tree-badge.mat-fabric { color: #c3b4d6; background: rgba(195, 180, 214, 0.1); }
+.tree-badge.mat-pearl { color: #e0c4e8; background: rgba(224, 196, 232, 0.1); }
+.tree-badge.mat-frosted { color: #b4d3e0; background: rgba(180, 211, 224, 0.1); }
+
+/* ===================== Motion modes =====================
+   html[data-motion="full"]   all animations (default, also with iOS "Reduce Motion" on, so the UI keeps its feedback)
+   html[data-motion="gentle"] no sliding, scaling or endless movement: opacity fades only (top-bar toggle) */
+html[data-motion="gentle"] .side-panel,
+html[data-motion="gentle"] .cmd-drawer { transform: none !important; transition: opacity 0.2s ease, visibility 0.2s ease !important; }
+html[data-motion="gentle"] .side-panel:not(.open),
+html[data-motion="gentle"] .cmd-drawer:not(.open) { opacity: 0; pointer-events: none; }
+html[data-motion="gentle"] .loader-cube { animation: loader-fade 2.2s ease-in-out infinite; }
+html[data-motion="gentle"] .loader-bar span::after { animation: none; }
+html[data-motion="gentle"] .splash img { animation: loader-fade 2.2s ease-in-out infinite; }
+html[data-motion="gentle"] .stat-dot.busy { animation: loader-fade 1.4s ease-in-out infinite; }
+html[data-motion="gentle"] .tree-chev svg { transition: none; }
+html[data-motion="gentle"] .modal-card { transform: none !important; }
+html[data-motion="gentle"] .toast, html[data-motion="gentle"] .toast.show { transform: translateX(-50%) !important; }
+@keyframes loader-fade { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }

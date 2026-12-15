@@ -77,3 +77,11 @@ test('the spec file documents the headline CSG tools', () => {
   const spec = read('assets/ai-3d-modeling-spec.txt');
   for (const w of ['union(', 'negate(', 'subtract(', 'intersect(', 'hollow(', 'separate(', 'cutHole(', 'slice(']) assert.ok(spec.includes(w), w);
 });
+
+test('motion toggle exists and reduced-motion no longer kills animations', () => {
+  const css = readFileSync(join(root, 'css', 'style.css'), 'utf8');
+  assert.ok(html.includes('id="btnMotion"'));
+  assert.ok(html.includes('dataset.motion'));
+  assert.ok(!/prefers-reduced-motion/.test(css), 'UI must keep animating with iOS Reduce Motion on');
+  assert.ok(css.includes('html[data-motion="gentle"]'));
+});
