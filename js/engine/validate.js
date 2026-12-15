@@ -77,3 +77,12 @@ export function validateOptions(kind, opts) {
   if (opts.roughness !== undefined && (Number(opts.roughness) < 0 || Number(opts.roughness) > 1)) reportIssue(`${kind}: roughness must be between 0 and 1.`);
   if (opts.parent !== undefined && opts.parent !== null && typeof opts.parent !== 'object') reportIssue(`${kind}: parent must be a group handle.`);
 }
+
+/** AI chats often wrap code in a markdown fence or add a language label: strip both so pasting just works. */
+export function cleanScript(code) {
+  let t = String(code).replace(/^\uFEFF/, '').trim();
+  const fence = t.match(/```[a-zA-Z]*\n([\s\S]*?)```/);
+  if (fence) t = fence[1].trim();
+  t = t.replace(/^(?:javascript|js)\s*\n/i, '');
+  return t;
+}

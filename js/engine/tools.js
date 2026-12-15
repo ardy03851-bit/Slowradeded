@@ -417,8 +417,11 @@ export function createExtraTools(api) {
     check(o = {}) {
       const warnings = [];
       const tops = modelRoot.children.filter(c => !c.userData?.isNegative);
-      const eps = o.tolerance ?? 0.03;
       const rows = tops.map(c => ({ c, b: computeWorldBounds(c) }));
+      const whole = computeWorldBounds(modelRoot);
+      const span = Math.max(0, ...whole.size.filter(Number.isFinite));
+      const eps = o.tolerance ?? Math.min(0.03, Math.max(0.0005, span * 0.004));
+      if (rows.length && span < 0.5 && span > 0) warnings.push(`The whole model is only ${span.toFixed(2)} units across, so fine detail becomes sub-millimetre and CSG/rounding turn unreliable. Build it 10x larger: put \`const S = 10;\` at the top and multiply every size, radius and position by S (a pistol becomes ~2 units long).`);
       for (const { c, b } of rows) {
         const name = c.name || c.userData?.kind || 'part';
         if (b.size.some(v => !Number.isFinite(v))) { warnings.push(`"${name}" has invalid (NaN) geometry - check its size/pos values.`); continue; }

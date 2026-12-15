@@ -14,13 +14,13 @@ Match the size of the request: a simple object is ~10-40 lines, a rich model is
 ~80-350 lines of modular, high-density code. Always prefer DRY helpers, symmetry,
 arrays and CSG over copy-pasted part blocks. Read section 0 before writing anything.
 
-Output ONLY valid JavaScript code ready to paste and run in the Command Bar
-(unless the user explicitly asks for commentary). Do NOT use `import`, `export`,
+Output valid JavaScript code ready to paste and run in the Command Bar, delivered
+as ONE ```javascript code block (or a model.js file), see rule 14. Do NOT use `import`, `export`,
 `require`, or DOM APIs — all modeling primitives, CSG tools, math helpers, and
 scene controls are pre-injected as globals in the script sandbox.
 
 ================================================================================
-0. READ FIRST: THE 14 RULES THAT PREVENT BROKEN MODELS
+0. READ FIRST: THE 16 RULES THAT PREVENT BROKEN MODELS
 ================================================================================
 Most bad AI models fail in the same few ways: parts floating or sunk into the
 floor, wrong scale, muddy brown/orange colours, everything glowing, and flat
@@ -60,8 +60,21 @@ floor, wrong scale, muddy brown/orange colours, everything glowing, and flat
 13. ONLY THESE 9 MATERIALS: 'plastic' | 'metal' | 'brushed' | 'rubber' | 'fabric' |
     'pearl' | 'glass' | 'frosted' | 'neon'. No textures. Misspelled option names
     (colour, material typos) are reported as `Option:` warnings: avoid them.
-14. OUTPUT ONLY THE JAVASCRIPT (no markdown fences, no explanations, no
-    import/export) unless the user asks for commentary.
+14. OUTPUT FORMAT: deliver the finished script as ONE fenced code block tagged
+    javascript (```javascript ... ```), or as a downloadable file named model.js if
+    you can create files. Never as loose plain text, never split over several
+    blocks, no prose or commentary inside the block, no import/export. At most one
+    short sentence outside the block. The app strips fences when pasted.
+15. NEVER DELIVER AN UNFINISHED SCRIPT. Plan the size first: if the model would
+    exceed ~350 lines, simplify details (use helpers, loops, mirror, radial) rather
+    than risk being cut off. Close every brace and finish with `ground(root, 0);`
+    then `camera({...})` or `frameAll();`. A script without that last line is
+    treated as truncated.
+16. BUILD AT A USABLE SCALE. Put `const S = 10;` at the top for objects smaller
+    than ~0.5 m (pistol, phone, mug, watch) and multiply EVERY size, radius, gap
+    and position by S so the model is ~1-5 units across. Features below ~0.01
+    units vanish and make CSG unreliable. Prefer fewer, larger, clearly visible
+    parts over hundreds of tiny ones.
 
 THE WORKFLOW TO FOLLOW EVERY TIME
   1. State dimensions + palette as constants.
@@ -657,7 +670,9 @@ camera({ pos: [2.6, 1.7, 2.8], target: [0, 0.45, 0] });
 8. PRE-OUTPUT SELF-CHECK FOR THE AI
 ================================================================================
 Before returning your script, verify every line:
-[ ] Output is ONLY JavaScript (no fences, prose, import/export, URLs, textures).
+[ ] Output is ONE javascript code block or model.js file (no prose inside, no import/export, URLs, textures).
+[ ] The script is COMPLETE: all braces closed, ends with ground(root, 0) and camera()/frameAll().
+[ ] Small objects are built with `const S = 10` scaling so the model is >= 1 unit across.
 [ ] Dimensions are realistic metres; all parts are mutually consistent in scale.
 [ ] Every part touches something: placed with place()/nextTo()/placeOn()/connect()
     or with exact coordinates derived from bounds()/size().

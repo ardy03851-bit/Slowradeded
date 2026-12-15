@@ -1,4 +1,4 @@
-import { drainIssues } from './engine/validate.js';
+import { drainIssues, cleanScript } from './engine/validate.js';
 import * as THREE from 'three';
 import { createScriptAPI } from './engine/script-api.js';
 import { clearScene, refreshAll } from './scene-ops.js';
@@ -45,6 +45,7 @@ const host = {
 };
 
 export async function runScript(code, { append = false } = {}) {
+  code = cleanScript(code);
   if (running) { appendConsole('A script is already running.', 'err'); return; }
   running = true;
   statusDot.className = 'stat-dot busy';
@@ -62,6 +63,7 @@ export async function runScript(code, { append = false } = {}) {
     appendConsole(`Executed cleanly in ${(performance.now() - t0).toFixed(1)} ms.`, 'ok');
     // Self-check: surface the mistakes that make generated models look broken.
     try {
+      if (!/\b(frameAll|camera)\s*\(/.test(code)) appendConsole('Option: the script never calls frameAll() or camera(); if the AI output was cut off, ask it to continue or to shorten the model.', 'warn');
       for (const w of drainIssues()) appendConsole(`Option: ${w}`, 'warn');
       for (const w of api.check({ log: false })) appendConsole(`Check: ${w}`, 'warn');
     } catch (e) { console.warn('check() failed', e); }

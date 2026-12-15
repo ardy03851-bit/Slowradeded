@@ -185,3 +185,18 @@ test('validator is quiet on valid calls', () => {
   api.cylinder({ radius: 0.3, height: 1, mat: 'rubber', color: '#223344', pos: [0, 1, 0] });
   assert.deepEqual(drainIssues(), []);
 });
+
+import { cleanScript } from '../js/engine/validate.js';
+test('cleanScript strips markdown fences and language labels', () => {
+  assert.equal(cleanScript('```javascript\nbox({});\n```'), 'box({});');
+  assert.equal(cleanScript('Here you go:\n```js\nbox({});\n```\nEnjoy'), 'box({});');
+  assert.equal(cleanScript('javascript\nbox({});'), 'box({});');
+  assert.equal(cleanScript('box({});'), 'box({});');
+});
+test('check() flags tiny models and keeps contact tolerance relative', () => {
+  const api = freshApi();
+  api.box({ size: [0.03, 0.03, 0.2], anchor: 'bottom' });
+  api.box({ size: [0.03, 0.03, 0.05], pos: [0.1, 0, 0], anchor: 'bottom' });
+  const w = api.check({ log: false }).join('\n');
+  assert.match(w, /const S = 10/);
+});

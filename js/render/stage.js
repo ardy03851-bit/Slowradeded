@@ -262,10 +262,10 @@ applyEnv('obsidian');
 /* ---------- Camera framing, shadows, selection helper, resize, loop ---------- */
 export function fitShadowFrustum() {
   const b = computeWorldBounds(modelRoot);
-  const extent = Math.max(4, Math.max(b.size[0], b.size[1], b.size[2]) * 1.45);
+  const extent = Math.max(0.6, Math.max(b.size[0], b.size[1], b.size[2]) * 1.45);
   const sc = keyLight.shadow.camera;
   sc.left = -extent; sc.right = extent; sc.top = extent; sc.bottom = -extent;
-  sc.near = 0.5;
+  sc.near = Math.min(0.5, extent * 0.05);
   sc.far = extent * 5 + 25;
   keyLight.target.position.set(b.center[0], b.center[1], b.center[2]);
   keyLight.target.updateMatrixWorld();
@@ -275,6 +275,10 @@ export function fitShadowFrustum() {
 export function frameObject(obj) {
   const b = computeWorldBounds(obj);
   const maxDim = Math.max(b.size[0], b.size[1], b.size[2], 0.5);
+  // Scale clip planes and zoom limits to the model so small models are never sliced by the near plane.
+  camera.near = THREE.MathUtils.clamp(maxDim / 800, 0.002, 0.05);
+  camera.updateProjectionMatrix();
+  controls.minDistance = Math.max(camera.near * 4, 0.02);
   const dist = (maxDim / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))) * 1.65;
   const dir = new THREE.Vector3(0.75, 0.52, 0.85).normalize();
   controls.target.set(b.center[0], b.center[1], b.center[2]);
