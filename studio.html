@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Studio — 3D Modeling Bench</title>
+<meta name="description" content="A hands-on 3D model editor: build with primitives, shape them with booleans, tune physical materials and send the result back to the bench." />
+<meta name="theme-color" content="#0e1117" />
+<meta name="color-scheme" content="dark" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Studio" />
+
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="icon" href="assets/favicon-16.png" sizes="16x16" type="image/png" />
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.183.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.183.0/examples/jsm/",
+    "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.9/build/index.module.js",
+    "three-bvh-csg": "https://cdn.jsdelivr.net/npm/three-bvh-csg@0.0.18/build/index.module.js"
+  }
+}
+</script>
+<link rel="stylesheet" href="css/studio.css" />
+<script>
+  try { document.documentElement.dataset.motion = localStorage.getItem('motion') === 'gentle' ? 'gentle' : 'full'; } catch (e) { document.documentElement.dataset.motion = 'full'; }
+</script>
+</head>
+<body>
+<canvas id="studioCanvas"></canvas>
+
+<header class="st-top glass" id="studioTop">
+  <div class="st-brand">
+    <span class="st-mark" aria-hidden="true"><span class="st-mark__dot"></span><span class="st-mark__dot"></span><span class="st-mark__dot"></span><span class="st-mark__dot"></span><span class="st-mark__dot"></span><span class="st-mark__dot"></span><span class="st-mark__dot"></span><span class="st-mark__dot"></span><span class="st-mark__dot"></span></span>
+    <div class="st-brand__copy">
+      <strong>Studio</strong>
+      <input id="studioDocName" class="st-doc-name" value="Untitled model" aria-label="Model name" spellcheck="false" />
+    </div>
+  </div>
+
+  <div class="st-top__mid">
+    <button class="st-icon" id="btnToolSelect" data-tool-btn="select" title="Select (V)"><i data-icon="cursor"></i></button>
+    <button class="st-icon" id="btnToolMove" data-tool-btn="move" title="Move (G)"><i data-icon="move"></i></button>
+    <button class="st-icon" id="btnToolRotate" data-tool-btn="rotate" title="Rotate (R)"><i data-icon="rotate"></i></button>
+    <button class="st-icon" id="btnToolScale" data-tool-btn="scale" title="Scale (S)"><i data-icon="scale"></i></button>
+    <div class="st-sep" aria-hidden="true"></div>
+    <button class="st-icon" id="btnStudioUndo" title="Undo (Ctrl/Cmd+Z)"><i data-icon="undo"></i></button>
+    <button class="st-icon" id="btnStudioRedo" title="Redo (Shift+Ctrl/Cmd+Z)"><i data-icon="redo"></i></button>
+  </div>
+
+  <div class="st-top__right">
+    <span class="st-stat" id="studioStats">0 tris</span>
+    <button class="dm-btn st-send" id="btnSendBench" title="Send this model back to the bench">
+      <span class="dm-btn__dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+      <i data-icon="upload"></i><span>Send to Bench</span>
+    </button>
+    <button class="st-icon" id="btnStudioHelp" title="Shortcuts and help"><i data-icon="help"></i></button>
+    <button class="st-icon" id="btnStudioClose" title="Close Studio"><i data-icon="close"></i></button>
+  </div>
+</header>
+
+<nav class="st-rail glass" id="studioRail" aria-label="Tools">
+  <button class="st-rail__btn active" id="btnToolSelectRail" data-tool="select" title="Select (V)" aria-label="Select"><i data-icon="cursor"></i></button>
+  <button class="st-rail__btn" id="btnToolMoveRail" data-tool="move" title="Move (G)" aria-label="Move"><i data-icon="move"></i></button>
+  <button class="st-rail__btn" id="btnToolRotateRail" data-tool="rotate" title="Rotate (R)" aria-label="Rotate"><i data-icon="rotate"></i></button>
+  <button class="st-rail__btn" id="btnToolScaleRail" data-tool="scale" title="Scale (S)" aria-label="Scale"><i data-icon="scale"></i></button>
+  <button class="st-rail__btn" id="btnToolPanRail" data-tool="pan" title="Hand / pan the view" aria-label="Pan"><i data-icon="hand"></i></button>
+  <div class="st-rail__sep" aria-hidden="true"></div>
+  <button class="st-rail__btn st-rail__btn--accent" id="btnOpenShapes" title="Add a shape (A)" aria-label="Add shape"><i data-icon="plus"></i></button>
+  <button class="st-rail__btn" id="btnStudioImport" title="Import a model" aria-label="Import"><i data-icon="upload"></i></button>
+  <div class="st-rail__sep" aria-hidden="true"></div>
+  <button class="st-rail__btn" id="btnToggleScene" title="Scene list" aria-label="Scene list" aria-expanded="true"><i data-icon="layers"></i></button>
+  <button class="st-rail__btn" id="btnToggleInspector" title="Inspector" aria-label="Inspector" aria-expanded="true"><i data-icon="sliders"></i></button>
+</nav>
+
+<section class="st-panel st-scene glass" id="studioScenePanel" aria-label="Scene">
+  <div class="st-panel__head">
+    <span>Scene</span>
+    <button class="st-icon st-icon--sm" id="btnCloseScenePanel" title="Hide scene list"><i data-icon="close"></i></button>
+  </div>
+  <div class="st-tree" id="studioTree"></div>
+  <div class="st-panel__foot">
+    <button class="st-mini" id="btnDup" title="Duplicate (Ctrl/Cmd+D)"><i data-icon="copy"></i><span>Duplicate</span></button>
+    <button class="st-mini" id="btnHide" title="Hide or show"><i data-icon="eyeOff"></i><span>Hide</span></button>
+    <button class="st-mini st-mini--danger" id="btnDel" title="Delete (Del)"><i data-icon="trash"></i><span>Delete</span></button>
+  </div>
+</section>
+
+<aside class="st-panel st-inspector glass" id="studioInspector" aria-label="Inspector">
+  <div class="st-panel__head">
+    <span>Inspector</span>
+    <button class="st-icon st-icon--sm" id="btnCloseInspector" title="Hide inspector"><i data-icon="close"></i></button>
+  </div>
+  <div class="st-tabs" role="tablist">
+    <button class="st-tab active" id="tabTransform" data-tab="transform" role="tab" aria-selected="true">Object</button>
+    <button class="st-tab" id="tabMaterial" data-tab="material" role="tab" aria-selected="false">Material</button>
+    <button class="st-tab" id="tabScene" data-tab="scene" role="tab" aria-selected="false">Scene</button>
+  </div>
+
+  <div class="st-inspector__body">
+    <div class="st-tabpane active" id="paneTransform" data-pane="transform">
+      <div class="st-empty" id="inspectorEmpty">Select a shape to edit it.</div>
+      <div class="st-fields" id="transformFields">
+        <label class="st-field st-field--wide"><span>Name</span><input id="objName" type="text" spellcheck="false" autocomplete="off" /></label>
+        <div class="st-sub">Position</div>
+        <div class="st-xyz">
+          <label class="st-num"><span>X</span><input id="posX" type="number" step="0.05" inputmode="decimal" /></label>
+          <label class="st-num"><span>Y</span><input id="posY" type="number" step="0.05" inputmode="decimal" /></label>
+          <label class="st-num"><span>Z</span><input id="posZ" type="number" step="0.05" inputmode="decimal" /></label>
+        </div>
+        <div class="st-sub">Rotation <em>degrees</em></div>
+        <div class="st-xyz">
+          <label class="st-num"><span>X</span><input id="rotX" type="number" step="5" inputmode="decimal" /></label>
+          <label class="st-num"><span>Y</span><input id="rotY" type="number" step="5" inputmode="decimal" /></label>
+          <label class="st-num"><span>Z</span><input id="rotZ" type="number" step="5" inputmode="decimal" /></label>
+        </div>
+        <div class="st-sub">Scale</div>
+        <div class="st-xyz">
+          <label class="st-num"><span>X</span><input id="sclX" type="number" step="0.05" min="0.001" inputmode="decimal" /></label>
+          <label class="st-num"><span>Y</span><input id="sclY" type="number" step="0.05" min="0.001" inputmode="decimal" /></label>
+          <label class="st-num"><span>Z</span><input id="sclZ" type="number" step="0.05" min="0.001" inputmode="decimal" /></label>
+        </div>
+        <div class="st-actions">
+          <button class="st-btn" id="btnResetTransform">Reset rotation &amp; scale</button>
+          <button class="st-btn" id="btnGroundObject">Drop to floor</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="st-tabpane" id="paneMaterial" data-pane="material">
+      <div class="st-empty" id="materialEmpty">Select a shape to give it a material.</div>
+      <div id="materialFields">
+        <div class="st-sub">Physical look</div>
+        <div class="st-materials" id="studioMaterialGrid"></div>
+        <label class="st-field st-field--wide st-colour"><span>Colour</span><input id="matColor" type="color" /></label>
+        <div class="st-slider"><label for="matRough">Roughness</label><input id="matRough" type="range" min="0" max="1" step="0.01" /><span id="matRoughVal">—</span></div>
+        <div class="st-slider"><label for="matMetal">Metalness</label><input id="matMetal" type="range" min="0" max="1" step="0.01" /><span id="matMetalVal">—</span></div>
+        <div class="st-slider"><label for="matOpacity">Opacity</label><input id="matOpacity" type="range" min="0.05" max="1" step="0.01" /><span id="matOpacityVal">—</span></div>
+        <div class="st-slider"><label for="matGlow">Glow</label><input id="matGlow" type="range" min="0.2" max="4" step="0.1" /><span id="matGlowVal">—</span></div>
+      </div>
+    </div>
+
+    <div class="st-tabpane" id="paneScene" data-pane="scene">
+      <div class="st-sub">Lighting</div>
+      <div class="st-envs" id="studioEnvRow"></div>
+      <div class="st-sub">Workspace</div>
+      <label class="st-field st-field--wide"><span>Snap step</span>
+        <select id="studioSnapStep">
+          <option value="0.1">0.1</option>
+          <option value="0.25" selected>0.25</option>
+          <option value="0.5">0.5</option>
+          <option value="1">1.0</option>
+        </select>
+      </label>
+      <label class="st-field st-field--wide"><span>Resolution</span>
+        <select id="studioDetail">
+          <option value="0.6">Low — lighter models</option>
+          <option value="1" selected>Medium</option>
+          <option value="1.5">High — smoother curves</option>
+        </select>
+      </label>
+      <div class="st-sub">Repeat</div>
+      <div class="st-booleans">
+        <button class="st-mini" id="btnArrayLine" title="Repeat along X three times"><i data-icon="copy"></i><span>Array ×3</span></button>
+        <button class="st-mini" id="btnArrayRing" title="Repeat around the centre six times"><i data-icon="orbit"></i><span>Ring ×6</span></button>
+      </div>
+      <div class="st-actions st-actions--stack">
+        <button class="st-btn" id="btnWeld"><i data-icon="optimise"></i>Weld vertices</button>
+        <button class="st-btn" id="btnReduce"><i data-icon="sparkle"></i>Reduce triangles (50%)</button>
+      </div>
+      <div class="st-sub">Solid tools</div>
+      <div class="st-booleans">
+        <button class="st-mini" id="btnUnion" title="Union of the two selected shapes"><i data-icon="union"></i><span>Union</span></button>
+        <button class="st-mini" id="btnSubtract" title="Subtract the second shape from the first"><i data-icon="subtract"></i><span>Cut</span></button>
+        <button class="st-mini" id="btnIntersect" title="Keep only the overlap"><i data-icon="intersect"></i><span>Intersect</span></button>
+      </div>
+      <div class="st-sub">Export</div>
+      <div class="st-actions st-actions--stack">
+        <button class="st-btn" id="btnExportGLB"><i data-icon="download"></i>Download GLB</button>
+        <button class="st-btn" id="btnExportOBJ"><i data-icon="download"></i>Download OBJ</button>
+        <button class="st-btn" id="btnExportSTL"><i data-icon="download"></i>Download STL</button>
+        <button class="st-btn st-btn--danger" id="btnClearScene"><i data-icon="trash"></i>Clear scene</button>
+      </div>
+      <div class="st-stat-line" id="studioSceneStats">—</div>
+    </div>
+  </div>
+</aside>
+
+<nav class="st-dock glass" id="studioDock" aria-label="View">
+  <button class="st-chip" id="btnViewIso">Iso</button>
+  <button class="st-chip" id="btnViewFront">Front</button>
+  <button class="st-chip" id="btnViewRight">Right</button>
+  <button class="st-chip" id="btnViewTop">Top</button>
+  <div class="st-sep" aria-hidden="true"></div>
+  <button class="st-icon" id="btnFrame" title="Frame the model (F)"><i data-icon="frame"></i></button>
+  <button class="st-icon active" id="btnStudioGrid" title="Grid" aria-pressed="true"><i data-icon="grid"></i></button>
+  <button class="st-icon active" id="btnStudioSnap" title="Snap to grid" aria-pressed="true"><i data-icon="magnet"></i></button>
+  <button class="st-icon" id="btnStudioWire" title="Wireframe" aria-pressed="false"><i data-icon="wire"></i></button>
+  <button class="st-icon" id="btnStudioAxes" title="Show world axes" aria-pressed="false"><i data-icon="axes"></i></button>
+</nav>
+
+<div class="st-sheet-backdrop" id="shapeBackdrop"></div>
+<section class="st-sheet glass-strong" id="shapeSheet" aria-label="Add a shape" aria-hidden="true">
+  <div class="st-sheet__grab" aria-hidden="true"></div>
+  <div class="st-panel__head">
+    <span>Add a shape</span>
+    <button class="st-icon st-icon--sm" id="btnCloseShapes" title="Close"><i data-icon="close"></i></button>
+  </div>
+  <div class="st-shape-tabs" id="shapeTabs"></div>
+  <div class="st-shape-grid" id="shapeGrid"></div>
+</section>
+
+<div class="st-modal-backdrop" id="studioHelp">
+  <div class="st-modal glass-strong" role="dialog" aria-modal="true" aria-label="Studio help">
+    <div class="st-panel__head">
+      <span>Studio</span>
+      <button class="st-icon st-icon--sm" id="btnCloseStudioHelp" title="Close"><i data-icon="close"></i></button>
+    </div>
+    <div class="st-help-body">
+      <p>Build a model with primitives, shape it with booleans, then send it straight back to the bench. Everything here is tuned for a mouse and for fingers.</p>
+      <div class="st-keys">
+        <span><kbd>V</kbd> select</span><span><kbd>G</kbd> move</span><span><kbd>R</kbd> rotate</span><span><kbd>S</kbd> scale</span>
+        <span><kbd>A</kbd> add shape</span><span><kbd>F</kbd> frame</span><span><kbd>X</kbd> delete</span><span><kbd>Ctrl/Cmd+D</kbd> duplicate</span>
+        <span><kbd>Ctrl/Cmd+Z</kbd> undo</span><span><kbd>Shift+Ctrl/Cmd+Z</kbd> redo</span><span><kbd>1–4</kbd> views</span><span><kbd>Esc</kbd> deselect</span>
+      </div>
+      <p class="st-help-note">Drag a selected shape with Move, twist with Rotate, or pull with Scale. Numeric fields accept exact values; snap keeps positions on the grid.</p>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="studioFile" accept=".glb,.gltf,.obj,.stl,.ply" multiple hidden />
+<div class="st-toast" id="studioToast" role="status" aria-live="polite"></div>
+
+<script type="module" src="js/studio/main.js"></script>
+</body>
+</html>

@@ -8,6 +8,17 @@ import { ICON_NAMES } from '../js/ui/icons.js';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
 const html = read('index.html');
+const studioHtml = read('studio.html');
+const idsOf = (page) => new Set([...page.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
+const wantedIds = (files) => {
+  const wanted = new Set();
+  for (const f of files) {
+    for (const m of read(f).matchAll(/getElementById\('([^']+)'\)/g)) wanted.add(m[1]);
+    for (const m of read(f).matchAll(/\$\('([^']+)'\)/g)) wanted.add(m[1]);
+    for (const m of read(f).matchAll(/bind\('([^']+)'/g)) wanted.add(m[1]);
+  }
+  return wanted;
+};
 
 function walk(dir) {
   return readdirSync(join(root, dir)).flatMap(f => {
@@ -30,16 +41,27 @@ test('favicons and manifest are wired up', () => {
 });
 
 test('every getElementById target exists in index.html', () => {
-  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
-  const wanted = new Set();
-  for (const f of jsFiles.filter(f => !f.endsWith('inspector.js'))) { // inspector ids are generated at runtime
-    for (const m of read(f).matchAll(/getElementById\('([^']+)'\)/g)) wanted.add(m[1]);
-    for (const m of read(f).matchAll(/\$\('([^']+)'\)/g)) wanted.add(m[1]);
-    for (const m of read(f).matchAll(/bind\('([^']+)'/g)) wanted.add(m[1]);
-  }
+  const ids = idsOf(html);
+  // inspector ids are generated at runtime, and the Studio editor has its own page
+  const wanted = wantedIds(jsFiles.filter(f => !f.endsWith('inspector.js') && !f.includes('/studio/')));
   assert.ok(wanted.size > 40);
-  const missing = [...wanted].filter(id => !ids.has(id));
-  assert.deepEqual(missing, []);
+  assert.deepEqual([...wanted].filter(id => !ids.has(id)), []);
+});
+
+test('every Studio element id exists in studio.html', () => {
+  const wanted = wantedIds(jsFiles.filter(f => f.includes('/studio/')));
+  assert.ok(wanted.size > 40);
+  assert.deepEqual([...wanted].filter(id => !idsOf(studioHtml).has(id)), []);
+});
+
+test('studio.html references only files that exist, with unique ids', () => {
+  const refs = [...studioHtml.matchAll(/(?:href|src)="((?!https?:|#)[^"]+)"/g)].map(m => m[1]);
+  assert.ok(refs.length >= 3);
+  for (const r of refs) assert.ok(existsSync(join(root, r)), `missing ${r}`);
+  const ids = [...studioHtml.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  const used = [...studioHtml.matchAll(/data-icon="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(used.filter(n => !ICON_NAMES.includes(n)), []);
 });
 
 test('all data-icon names resolve to a defined icon', () => {

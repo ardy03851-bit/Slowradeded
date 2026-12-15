@@ -8,6 +8,7 @@ import { camera, canvas, requestRender } from '../render/stage.js';
 import { modelRoot } from '../engine/scene-graph.js';
 import { modelSize, resizeModel, formatSize } from '../engine/resize.js';
 import { refreshAll } from '../scene-ops.js';
+import { state } from '../state.js';
 
 const STORE = 'bench.resizeHandles';
 const AXES = [
@@ -158,6 +159,10 @@ function onUp(e) {
 
 function place() {
   if (!enabled || !layer) return;
+  // Only surface the handles while something is selected, so the viewport stays clean.
+  const active = state.selected.length > 0;
+  layer.classList.toggle('shown', active);
+  if (!active) return;
   box.setFromObject(modelRoot);
   if (box.isEmpty()) { layer.classList.add('empty'); return; }
   layer.classList.remove('empty');

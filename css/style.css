@@ -212,6 +212,12 @@ html, body {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
 }
 .dock::-webkit-scrollbar { display: none; }
+/* Narrow screens scroll the dock sideways; fade the edge so the rest is discoverable. */
+.dock.is-scrollable:not(.at-end) {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 30px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 30px), transparent 100%);
+}
+.dock > * { flex-shrink: 0; }
 .dock .btn {
   height: 44px;
   padding: 0 15px;
@@ -936,7 +942,30 @@ html[data-motion="gentle"] .toast, html[data-motion="gentle"] .toast.show { tran
   border-radius: 999px;
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease, transform 0.16s var(--ease-spring);
-} /* change to uiv one */
+  position: relative;
+}
+/* Camera views carry the same waking dot strip as the dock, at a quieter size. */
+.view-btn::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 16px;
+  height: 3px;
+  margin-left: -8px;
+  border-radius: 2px;
+  background-image: radial-gradient(circle, var(--accent) 1px, transparent 1.2px);
+  background-size: 5px 3px;
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 0.2s ease, transform 0.3s var(--dmt-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  pointer-events: none;
+}
+.view-btn:hover::after,
+.view-btn:focus-visible::after { opacity: 0.7; transform: scaleX(1); }
+html[data-motion="gentle"] .view-btn::after { transition: opacity 0.2s ease; transform: none; }
+html[data-motion="gentle"] .view-btn:hover::after,
+html[data-motion="gentle"] .view-btn:focus-visible::after { opacity: 0.55; }
 .view-btn:hover { background: var(--glass-bg-hover); color: var(--text-primary); }
 .view-btn:active { transform: scale(0.94); }
 #btnOptimise.active { color: var(--ok); border-color: rgba(106, 208, 192, 0.3); background: rgba(106, 208, 192, 0.1); }
@@ -1743,7 +1772,8 @@ html[data-motion="gentle"] .dock .btn.active::after { opacity: 0.6; }
   opacity: 0;
   transition: opacity 0.24s ease;
 }
-.resize-layer.on { display: block; opacity: 1; }
+.resize-layer.on { display: block; }
+.resize-layer.on.shown { opacity: 1; }
 .resize-layer.empty { display: none; }
 .resize-layer.dragging .rz-tag { opacity: 1; }
 
@@ -1892,3 +1922,117 @@ html[data-motion="gentle"] .rz-head:hover,
 html[data-motion="gentle"] .rz-head:active { transform: none; }
 html[data-motion="gentle"] .rz-axis:hover .rz-shaft,
 html[data-motion="gentle"] .rz-axis:hover .rz-dot { animation: none; }
+
+/* ---------- Dot-matrix variants ----------
+   The switch's dot language, reused sparingly: a pixel slider and a dot-lattice button.
+   From Uiverse.io by santhosh_2608 - https://uiverse.io/santhosh_2608/great-fish-16
+   MIT License, Copyright (c) santhosh_2608 (Santhosh Reddy) */
+.range-row input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 26px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.range-row input[type="range"]::-webkit-slider-runnable-track {
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background-color: #0a0e14;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1.4px);
+  background-size: 6px 6px;
+  background-position: 3px center;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.2s ease;
+}
+.range-row input[type="range"]:hover::-webkit-slider-runnable-track {
+  border-color: rgba(143, 176, 220, 0.38);
+  animation: dm-track-march 0.9s linear infinite;
+}
+.range-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 7px;
+  border: 1px solid rgba(20, 24, 31, 0.12);
+  background-color: #eef4fb;
+  background-image: radial-gradient(circle, rgba(20, 24, 31, 0.34) 1.1px, transparent 1.5px);
+  background-size: 5px 5px;
+  background-position: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: filter 0.16s ease;
+}
+.range-row input[type="range"]:hover::-webkit-slider-thumb,
+.range-row input[type="range"]:focus-visible::-webkit-slider-thumb { filter: brightness(1.04) saturate(1.05); }
+.range-row input[type="range"]:active::-webkit-slider-thumb {
+  background-color: var(--accent);
+  background-image: radial-gradient(circle, rgba(10, 14, 20, 0.55) 1.1px, transparent 1.5px);
+}
+.range-row input[type="range"]:focus-visible { outline: none; }
+.range-row input[type="range"]::-moz-range-track {
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background-color: #0a0e14;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.15) 1px, transparent 1.4px);
+  background-size: 6px 6px;
+}
+.range-row input[type="range"]::-moz-range-thumb {
+  width: 28px;
+  height: 20px;
+  border-radius: 7px;
+  border: 1px solid rgba(20, 24, 31, 0.12);
+  background: #eef4fb;
+}
+@keyframes dm-track-march {
+  from { background-position: 3px center; }
+  to { background-position: 9px center; }
+}
+html[data-motion="gentle"] .range-row input[type="range"]:hover::-webkit-slider-runnable-track { animation: none; }
+
+.dm-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px 9px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border-strong);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.16s var(--ease-out), border-color 0.2s ease, background 0.2s ease;
+}
+.dm-btn:hover { border-color: rgba(143, 176, 220, 0.5); background: rgba(143, 176, 220, 0.1); }
+.dm-btn:active { transform: scale(0.98); }
+.dm-btn__dots {
+  display: grid;
+  grid-template-columns: repeat(5, 3px);
+  grid-auto-rows: 3px;
+  gap: 2px;
+  width: 23px;
+  flex: none;
+}
+.dm-btn__dots span {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(143, 176, 220, 0.38);
+  transition: background 0.2s ease, transform 0.2s var(--ease-out);
+}
+.dm-btn:hover .dm-btn__dots span { background: rgba(238, 244, 251, 0.78); }
+.dm-btn:hover .dm-btn__dots span:nth-child(3n) { transform: scale(1.5); }
+.dm-btn:hover .dm-btn__dots span:nth-child(4n) { background: var(--accent); }
+.dm-btn .ico { width: 16px; height: 16px; opacity: 0.85; }
+html[data-motion="gentle"] .dm-btn:hover .dm-btn__dots span:nth-child(3n) { transform: none; }
+
+/* Bench → Studio hand-off */
+.studio-open-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.studio-open-hint { font-size: 12px; color: var(--text-muted); }

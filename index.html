@@ -177,6 +177,7 @@
   <button class="btn" id="dockModel" title="Model size and optimisation"><i data-icon="resize"></i><span>Model</span></button>
   <button class="btn" id="btnOptimise" title="Optimise the current model: weld vertices and reduce triangles, keeping the look"><i data-icon="optimise"></i><span>Optimise</span></button>
   <div class="v-sep"></div>
+  <button class="btn" id="dockStudio" title="Open this model in the Studio editor"><i data-icon="external"></i><span>Studio</span></button>
   <button class="btn" id="dockIO"><i data-icon="download"></i><span>Import / Export</span></button>
   <button class="btn accent" id="dockSpec" title="AI modeling specification"><i data-icon="doc"></i><span>AI Spec</span></button>
 </nav>
@@ -423,6 +424,16 @@
             </span>
           </span>
         </label>
+      </div>
+
+      <h4 class="gfx-h">Studio</h4>
+      <p class="modal-note">Open the current model in the Studio editor for detail work: add shapes, tune materials and lighting, clean up triangles, then send it straight back here.</p>
+      <div class="studio-open-row">
+        <button class="dm-btn" id="btnOpenStudio" title="Open this model in the Studio editor">
+          <span class="dm-btn__dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+          <i data-icon="external"></i><span>Open in Studio</span>
+        </button>
+        <span class="studio-open-hint">Carries the whole model, materials included.</span>
       </div>
     </div>
   </div>

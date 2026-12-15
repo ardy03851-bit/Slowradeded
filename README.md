@@ -20,7 +20,8 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - `js/render/stage.js`: renderer, lights, grid, bloom, cinematic grade pass, on-demand render loop, nine scenes
 - `js/render/quality.js`: graphics presets (Performance, Balanced, Quality, Studio, Ultra) and fine controls, saved per device
 - `js/engine/`: geometry, materials, scene graph, CSG, script API, extra tools, mesh sculpting (`sculpt.js`), automatic repairs (`autofix.js`), automatic optimisation (`optimise.js`), whole-model resize (`resize.js`), saved imports (`import-store.js`)
-- `js/ui/`: icons, hierarchy tree, inspector, import/export, toasts, actions, the Model panel (`model.js`) and the viewport resize handles (`resize-gizmo.js`)
+- `js/ui/`: icons, hierarchy tree, inspector, import/export, toasts, actions, the Model panel (`model.js`), the viewport resize handles (`resize-gizmo.js`) and the Studio hand-off (`studio-bridge.js`)
+- `studio.html`, `css/studio.css`, `js/studio/`: the Studio editor — its own page, viewport, shape library, material library, document history, pointer tools and export/import
 - `js/data/`: demo presets and the AI spec loader
 - `assets/`: favicons, manifest icons, `ai-3d-modeling-spec.txt`
 - `tests/`: geometry, CSG, API, tools, presets (runs every demo) and structure checks
@@ -38,7 +39,7 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - Self-check: `check()` runs after every script and warns about floating, sunken or duplicated parts and neon overuse; `outline()` prints the model tree
 - Layout and inspection helpers: stack, distribute, scaleTo, centerAt, find, measure, volume, info, gradient, palette, snap
 - Whole-model resize (Model panel): type an exact width, height or depth, or keep proportions locked and change one axis; every part scales together and keeps its materials, UVs and relative placement. Snap chips jump to 1 m, 2 m or 5 m or halve and double the model, and Reset scale returns to the authored size
-- Drag handles in the viewport: dotted arrows sit just outside the model on each axis and the dot grip at the corner scales the whole model uniformly, all drawn in the bench's own style rather than a stock gizmo. Drags update the Model panel live and switch off from the Model panel when you want a clear view
+- Drag handles in the viewport: dotted arrows sit just outside the model on each axis and the dot grip at the corner scales the whole model uniformly, all drawn in the bench's own style rather than a stock gizmo. The handles only appear while something is selected, so an unselected model stays clean; drags update the Model panel live and the whole overlay switches off from the Model panel
 - Duplicate (Ctrl/Cmd+D), mirror, ground, frame (F), wireframe (W), delete
 - Import of GLB, GLTF, FBX, OBJ, STL, PLY, DAE, 3MF and JSON project or script files, by picker or drag and drop; textured and skinned assets keep their materials. Drop textures along with the model (OBJ + MTL + images, glTF + BIN + images, FBX + images) and they are matched by file name, decoded as sRGB where they carry colour, and filtered with the GPU's maximum anisotropy so they stay sharp. Export to GLB, GLTF, OBJ, STL, PLY, a project bundle, the script or a PNG (negative cutters are not exported)
 - Imported models are saved on the device as self-contained GLBs (`bench.imports.v1`), so they come back after a reload or a script rebuild with the same materials, textures and transforms. Deleting one from the scene forgets its saved copy, Clear scene forgets them all, and a project bundle carries them along
@@ -53,6 +54,18 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - Optimise (dock): acts on the model that is already there. It welds duplicate vertices, decimates heavy meshes to about half their triangles with `SimplifyModifier`, then checks the result against the original bounds and surface area and rejects any mesh whose shape would visibly change. Skinned, morph, multi-material and grouped meshes are skipped, and a mesh that has already been simplified is not touched again
 - On-demand rendering: the loop only redraws while something changes (orbit, selection, a settings change), so an idle bench costs almost no battery
 - Spec file for AI assistants (`assets/ai-3d-modeling-spec.txt`): API reference only (output format, shapes, materials, CSG, sculpting, scenes) with three worked examples that the test suite runs
+
+## Studio editor
+
+Open it from the dock's Studio button, or from Open in Studio in the Model panel. It carries the current bench model across in its own window.
+
+- 28 shapes in four groups (basic, round, structure, detail) with a numeric resolution setting, from boxes and wedges to gears, trusses, helices and bolts
+- 32 material looks across six groups, plus colour, roughness, metalness, opacity and glow; four lighting environments and a wireframe view
+- Pointer tools for select, move, rotate, scale and pan on mouse, pen and touch, with grid snapping and a live numeric inspector for exact transforms
+- Solid tools: union, cut and intersect through three-bvh-csg; weld vertices; reduce triangles to half with a shape-preservation check; array in a line or a ring
+- Full undo / redo history for every edit, a scene list with per-object visibility, and duplicate, hide and delete actions
+- Imports GLB, GLTF, OBJ, STL and PLY; exports GLB, OBJ and STL; Send to Bench posts the model straight back into the main editor, where it arrives as a normal import
+- Its own layout for iPad and desktop: a bottom rail and dock on touch widths, side panels on desktop, 40 px targets throughout
 
 ## Workflow extras
 

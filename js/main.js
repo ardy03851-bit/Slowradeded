@@ -22,6 +22,7 @@ import { computeWorldBounds } from './engine/scene-graph.js';
 import { loadOptimise, optimiseModel, optimiseReport } from './engine/optimise.js';
 import { initModelPanel, syncModelPanel } from './ui/model.js';
 import { initResizeHandles } from './ui/resize-gizmo.js';
+import { initStudioBridge, openStudio } from './ui/studio-bridge.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'bench.script.v1';
@@ -86,6 +87,8 @@ $('btnExpandCmd').addEventListener('click', () => $('cmdDrawer').classList.toggl
 
 $('dockIO').addEventListener('click', () => openModal('ioModal'));
 $('dockModel').addEventListener('click', () => openModal('modelModal'));
+$('dockStudio').addEventListener('click', () => openStudio());
+$('btnOpenStudio').addEventListener('click', () => openStudio());
 $('dockSpec').addEventListener('click', () => { $('specPreview').value = AI_SPEC.text; openModal('specModal'); });
 $('btnGraphics').addEventListener('click', () => openModal('graphicsModal'));
 $('btnHelp').addEventListener('click', () => openModal('helpModal'));
@@ -336,8 +339,24 @@ window.addEventListener('keydown', (e) => {
   else if (k === '?') openModal('helpModal');
 });
 
+function initDockOverflow() {
+  const dock = $('mainDock');
+  if (!dock) return;
+  const sync = () => {
+    const max = dock.scrollWidth - dock.clientWidth;
+    dock.classList.toggle('is-scrollable', max > 4);
+    dock.classList.toggle('at-end', max <= 4 || dock.scrollLeft >= max - 4);
+  };
+  dock.addEventListener('scroll', sync, { passive: true });
+  window.addEventListener('resize', sync);
+  if (window.ResizeObserver) new ResizeObserver(sync).observe(dock);
+  sync();
+}
+
 initIO();
 initResizeHandles();
+initDockOverflow();
+initStudioBridge();
 initModelPanel();
 startLoop();
 renderTree();
