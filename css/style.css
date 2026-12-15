@@ -965,3 +965,640 @@ html[data-motion="gentle"] .top-pill,
 html[data-motion="gentle"] .dock { animation: none; }
 html[data-motion="gentle"] .btn:hover,
 html[data-motion="gentle"] .tool-btn:hover { transform: none; }
+
+/* ---------- Model panel ---------- */
+#modelBody { padding-bottom: 4px; }
+.model-size-now {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 10px 0 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.model-size-now strong {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.size-grid { margin-bottom: 10px; }
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+.check-row input { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 14px 0 2px;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.22);
+}
+.switch-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.switch-copy strong { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.switch-copy span { font-size: 11.5px; line-height: 1.45; color: var(--text-secondary); }
+.drop-hint-sub { display: block; margin-top: 2px; opacity: 0.72; }
+
+/* From Uiverse.io by santhosh_2608 - https://uiverse.io/santhosh_2608/great-fish-16
+   MIT License, Copyright (c) santhosh_2608 (Santhosh Reddy)
+   Adapted to the bench: dark palette, app accent, and a fixed 12px size so the
+   dot matrix stays crisp inside the model panel. */
+.dot-matrix-toggle {
+  --dmt-surface: #1b222d;
+  --dmt-surface-hover: #222b38;
+  --dmt-border: rgba(255, 255, 255, 0.1);
+  --dmt-border-hover: rgba(255, 255, 255, 0.2);
+  --dmt-lens: #0b0f15;
+  --dmt-dot-off: rgba(255, 255, 255, 0.13);
+  --dmt-dot-on: #eef4fb;
+  --dmt-pip-off: rgba(20, 20, 22, 0.15);
+  --dmt-pip-mid: rgba(20, 20, 22, 0.36);
+  --dmt-accent: #8fb0dc;
+  --dmt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dot-matrix-toggle__input {
+  position: absolute;
+  width: 0.0625em;
+  height: 0.0625em;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dot-matrix-toggle__track {
+  position: relative;
+  display: block;
+  width: 5.5em;
+  height: 2.66em;
+  padding: 0.25em;
+  border: 0.0625em solid var(--dmt-border);
+  border-radius: 999em;
+  background-color: var(--dmt-surface);
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow:
+    0 0.06em 0.16em rgba(0, 0, 0, 0.18),
+    0 0.38em 0.95em -0.4em rgba(0, 0, 0, 0.4);
+  transition:
+    transform 0.24s var(--dmt-ease),
+    background-color 0.26s ease,
+    border-color 0.26s ease,
+    box-shadow 0.28s var(--dmt-ease);
+}
+
+.dot-matrix-toggle:hover .dot-matrix-toggle__track {
+  transform: translateY(-0.06em);
+  background-color: var(--dmt-surface-hover);
+  border-color: var(--dmt-border-hover);
+  box-shadow:
+    0 0.12em 0.26em rgba(0, 0, 0, 0.22),
+    0 0.6em 1.3em -0.5em rgba(0, 0, 0, 0.5);
+}
+
+.dot-matrix-toggle__input:focus-visible ~ .dot-matrix-toggle__track {
+  outline: 0.125em solid var(--dmt-accent);
+  outline-offset: 0.24em;
+  border-color: var(--dmt-border-hover);
+}
+
+.dot-matrix-toggle:active .dot-matrix-toggle__track {
+  transform: translateY(0.04em) scale(0.986);
+  box-shadow:
+    0 0.04em 0.12em rgba(0, 0, 0, 0.24),
+    0 0.16em 0.42em -0.22em rgba(0, 0, 0, 0.36);
+}
+
+.dot-matrix-toggle__grain {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.14) 0.04em,
+    transparent 0.046em
+  );
+  background-size: 0.26em 0.26em;
+  background-position: 0.08em 0.08em;
+  clip-path: circle(0% at 1.3em 50%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    clip-path 0.56s var(--dmt-ease),
+    opacity 0.3s ease;
+}
+
+.dot-matrix-toggle:hover .dot-matrix-toggle__grain {
+  clip-path: circle(70% at 1.3em 50%);
+  opacity: 0.7;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__grain {
+  clip-path: circle(145% at 1.3em 50%);
+  opacity: 1;
+}
+
+.dot-matrix-toggle__well {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999em;
+  background-color: var(--dmt-lens);
+  overflow: hidden;
+  box-shadow:
+    inset 0 0.11em 0.28em rgba(0, 0, 0, 0.75),
+    inset 0 0.0625em 0 rgba(255, 255, 255, 0.06),
+    0 0.0625em 0 rgba(255, 255, 255, 0.06);
+}
+
+.dot-matrix-toggle__matrix {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.dot-matrix-toggle__grid {
+  display: grid;
+  grid-template-columns: repeat(11, 0.15em);
+  grid-template-rows: repeat(5, 0.15em);
+  gap: 0.16em;
+}
+
+.dot-matrix-toggle__dot {
+  width: 0.15em;
+  height: 0.15em;
+  border-radius: 50%;
+  background-color: var(--dmt-dot-off);
+  transform: scale(0.9);
+  transition:
+    background-color 0.2s ease,
+    transform 0.24s var(--dmt-ease),
+    box-shadow 0.24s ease;
+}
+
+.dot-matrix-toggle__dot:nth-child(1),
+.dot-matrix-toggle__dot:nth-child(11),
+.dot-matrix-toggle__dot:nth-child(45),
+.dot-matrix-toggle__dot:nth-child(55) {
+  visibility: hidden;
+}
+
+.dot-matrix-toggle__dot:nth-child(9),
+.dot-matrix-toggle__dot:nth-child(19),
+.dot-matrix-toggle__dot:nth-child(21),
+.dot-matrix-toggle__dot:nth-child(30),
+.dot-matrix-toggle__dot:nth-child(32),
+.dot-matrix-toggle__dot:nth-child(41),
+.dot-matrix-toggle__dot:nth-child(43),
+.dot-matrix-toggle__dot:nth-child(53) {
+  background-color: var(--dmt-dot-on);
+  transform: scale(1);
+}
+
+.dot-matrix-toggle__dot:nth-child(21),
+.dot-matrix-toggle__dot:nth-child(32),
+.dot-matrix-toggle__dot:nth-child(43) {
+  transition-delay: 0.05s;
+}
+
+.dot-matrix-toggle__dot:nth-child(9),
+.dot-matrix-toggle__dot:nth-child(53) {
+  transition-delay: 0.1s;
+}
+
+.dot-matrix-toggle__dot:nth-child(19),
+.dot-matrix-toggle__dot:nth-child(30),
+.dot-matrix-toggle__dot:nth-child(41) {
+  transition-delay: 0.14s;
+}
+
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(27),
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(28),
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(29) {
+  animation: dmt-guide-cue 1.2s ease-in-out infinite;
+}
+
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(27) {
+  animation-delay: 0s;
+}
+
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(28) {
+  animation-delay: 0.14s;
+}
+
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(29) {
+  animation-delay: 0.28s;
+}
+
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(9),
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(19),
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(21),
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(30),
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(32),
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(41),
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(43),
+.dot-matrix-toggle:hover .dot-matrix-toggle__dot:nth-child(53) {
+  background-color: #ffffff;
+  transform: scale(1.06);
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot {
+  animation: none;
+  transition-delay: 0s;
+  background-color: var(--dmt-dot-off);
+  transform: scale(0.9);
+  box-shadow: none;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(23),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(24),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(26),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(27),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(28),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(29) {
+  animation: dmt-wake-spark 0.44s var(--dmt-ease) 1 both;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(23) {
+  animation-delay: 0.02s;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(24) {
+  animation-delay: 0.05s;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(26) {
+  animation-delay: 0.11s;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(27) {
+  animation-delay: 0.14s;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(28) {
+  animation-delay: 0.17s;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(29) {
+  animation-delay: 0.2s;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(3),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(14),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(36),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(47) {
+  background-color: var(--dmt-accent);
+  transform: scale(1.06);
+  box-shadow: 0 0 0.28em rgba(143, 176, 220, 0.42);
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(25) {
+  background-color: var(--dmt-accent);
+  transform: scale(1.18);
+  box-shadow: 0 0 0.34em rgba(143, 176, 220, 0.55);
+  transition-delay: 0.07s;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(14),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(36) {
+  transition-delay: 0.11s;
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(3),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(47) {
+  transition-delay: 0.15s;
+}
+
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(3),
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(14),
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(25),
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(36),
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(47) {
+  animation: dmt-on-breathe 1.35s ease-in-out infinite;
+}
+
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(25) {
+  animation-delay: 0.42s;
+}
+
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(14),
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(36) {
+  animation-delay: 0.54s;
+}
+
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(3),
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__dot:nth-child(47) {
+  animation-delay: 0.66s;
+}
+
+.dot-matrix-toggle__thumb {
+  position: absolute;
+  top: 0.1425em;
+  left: 0.1425em;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  border-radius: 999em;
+  background: radial-gradient(
+    circle at 38% 30%,
+    #ffffff 0%,
+    #f5f5f1 68%,
+    #e8e8e3 100%
+  );
+  box-shadow:
+    inset 0 0.0625em 0.0625em rgba(255, 255, 255, 0.95),
+    inset 0 -0.08em 0.16em rgba(20, 20, 22, 0.08),
+    0 0.12em 0.34em rgba(0, 0, 0, 0.55),
+    0 0.04em 0.1em rgba(0, 0, 0, 0.4);
+  transform: translateX(0);
+  transition:
+    transform 0.42s var(--dmt-ease),
+    width 0.22s var(--dmt-ease),
+    box-shadow 0.26s var(--dmt-ease);
+}
+
+.dot-matrix-toggle:hover .dot-matrix-toggle__thumb {
+  transform: translateX(0.1em);
+}
+
+.dot-matrix-toggle:active .dot-matrix-toggle__thumb {
+  width: 2.02em;
+  transform: translateX(0);
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__thumb {
+  transform: translateX(2.84em);
+}
+
+.dot-matrix-toggle:hover
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__thumb {
+  transform: translateX(2.74em);
+}
+
+.dot-matrix-toggle:active
+  .dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__thumb {
+  width: 2.02em;
+  transform: translateX(2.57em);
+}
+
+.dot-matrix-toggle__grip {
+  display: grid;
+  grid-template-columns: repeat(3, 0.135em);
+  grid-template-rows: repeat(3, 0.135em);
+  gap: 0.155em;
+}
+
+.dot-matrix-toggle__pip {
+  width: 0.135em;
+  height: 0.135em;
+  border-radius: 50%;
+  background-color: var(--dmt-pip-off);
+  box-shadow: inset 0 0.04em 0.06em rgba(0, 0, 0, 0.18);
+  transform: scale(0.94);
+  transition:
+    background-color 0.24s ease,
+    transform 0.28s var(--dmt-ease),
+    box-shadow 0.26s ease;
+}
+
+.dot-matrix-toggle__pip:nth-child(2),
+.dot-matrix-toggle__pip:nth-child(4),
+.dot-matrix-toggle__pip:nth-child(6),
+.dot-matrix-toggle__pip:nth-child(8) {
+  background-color: var(--dmt-pip-mid);
+  transform: scale(1);
+}
+
+.dot-matrix-toggle__pip:nth-child(5) {
+  background-color: #1a1b1f;
+  transform: scale(1.06);
+}
+
+.dot-matrix-toggle:active .dot-matrix-toggle__pip:nth-child(5) {
+  background-color: var(--dmt-accent);
+  transform: scale(1.24);
+  box-shadow: 0 0 0.22em rgba(143, 176, 220, 0.45);
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__pip:nth-child(2),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__pip:nth-child(4),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__pip:nth-child(6),
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__pip:nth-child(8) {
+  background-color: rgba(20, 20, 22, 0.5);
+  transform: scale(1.02);
+}
+
+.dot-matrix-toggle__input:checked
+  ~ .dot-matrix-toggle__track
+  .dot-matrix-toggle__pip:nth-child(5) {
+  background-color: var(--dmt-accent);
+  transform: scale(1.22);
+  box-shadow:
+    inset 0 0.03em 0.05em rgba(255, 255, 255, 0.35),
+    0 0 0.26em rgba(143, 176, 220, 0.5);
+}
+
+@keyframes dmt-guide-cue {
+  0%,
+  100% {
+    background-color: var(--dmt-dot-off);
+    transform: scale(0.9);
+  }
+  35% {
+    background-color: rgba(238, 244, 251, 0.55);
+    transform: scale(1.06);
+  }
+  65% {
+    background-color: var(--dmt-dot-off);
+    transform: scale(0.9);
+  }
+}
+
+@keyframes dmt-wake-spark {
+  0% {
+    background-color: var(--dmt-dot-off);
+    transform: scale(0.9);
+    box-shadow: none;
+  }
+  32% {
+    background-color: var(--dmt-dot-on);
+    transform: scale(1.16);
+    box-shadow: 0 0 0.24em rgba(238, 244, 251, 0.45);
+  }
+  64% {
+    background-color: var(--dmt-accent);
+    transform: scale(1.04);
+    box-shadow: 0 0 0.24em rgba(143, 176, 220, 0.45);
+  }
+  100% {
+    background-color: var(--dmt-dot-off);
+    transform: scale(0.9);
+    box-shadow: none;
+  }
+}
+
+@keyframes dmt-on-breathe {
+  0%,
+  100% {
+    background-color: var(--dmt-accent);
+    transform: scale(1.08);
+  }
+  45% {
+    background-color: var(--dmt-dot-on);
+    transform: scale(1.2);
+  }
+}
+
+/* Gentle motion: the app's own switch replaces the OS setting, so the switch keeps its
+   colour feedback and loses only the travel and looping movement. */
+html[data-motion="gentle"] .dot-matrix-toggle__track,
+html[data-motion="gentle"] .dot-matrix-toggle__thumb,
+html[data-motion="gentle"] .dot-matrix-toggle__dot,
+html[data-motion="gentle"] .dot-matrix-toggle__pip,
+html[data-motion="gentle"] .dot-matrix-toggle__grain {
+  transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+html[data-motion="gentle"] .dot-matrix-toggle:hover .dot-matrix-toggle__track,
+html[data-motion="gentle"] .dot-matrix-toggle:active .dot-matrix-toggle__track,
+html[data-motion="gentle"] .dot-matrix-toggle:hover .dot-matrix-toggle__thumb,
+html[data-motion="gentle"] .dot-matrix-toggle:active .dot-matrix-toggle__thumb,
+html[data-motion="gentle"] .dot-matrix-toggle:hover .dot-matrix-toggle__dot,
+html[data-motion="gentle"] .dot-matrix-toggle__input:checked ~ .dot-matrix-toggle__track .dot-matrix-toggle__dot,
+html[data-motion="gentle"] .dot-matrix-toggle:active .dot-matrix-toggle__pip:nth-child(5) { transform: none; }
+html[data-motion="gentle"] .dot-matrix-toggle:hover .dot-matrix-toggle__grain { clip-path: circle(70% at 1.3em 50%); }
+html[data-motion="gentle"] .dot-matrix-toggle__grain,
+html[data-motion="gentle"] .dot-matrix-toggle__input:checked ~ .dot-matrix-toggle__track .dot-matrix-toggle__grain { clip-path: none; }
+html[data-motion="gentle"] .dot-matrix-toggle:hover .dot-matrix-toggle__dot,
+html[data-motion="gentle"] .dot-matrix-toggle__input:checked ~ .dot-matrix-toggle__track .dot-matrix-toggle__dot,
+html[data-motion="gentle"] .dot-matrix-toggle:hover .dot-matrix-toggle__input:checked ~ .dot-matrix-toggle__track .dot-matrix-toggle__dot { animation: none; }
+html[data-motion="gentle"] .dot-matrix-toggle__thumb { transform: translateX(0); }
+html[data-motion="gentle"] .dot-matrix-toggle__input:checked ~ .dot-matrix-toggle__track .dot-matrix-toggle__thumb { transform: translateX(2.84em); }
+html[data-motion="gentle"] .dot-matrix-toggle:active .dot-matrix-toggle__thumb { width: 1.75em; }
+html[data-motion="gentle"] .dot-matrix-toggle:active .dot-matrix-toggle__input:checked ~ .dot-matrix-toggle__track .dot-matrix-toggle__thumb { width: 1.75em; transform: translateX(2.84em); }
+html[data-motion="gentle"] .dot-matrix-toggle__input:checked ~ .dot-matrix-toggle__track .dot-matrix-toggle__well { box-shadow: inset 0 0.11em 0.28em rgba(0, 0, 0, 0.75), 0 0 0 0.0625em rgba(143, 176, 220, 0.55); }
+
+@media (max-width: 560px) {
+  .switch-row { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .dot-matrix-toggle { font-size: 11px; }
+}

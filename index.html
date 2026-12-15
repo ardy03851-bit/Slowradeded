@@ -173,7 +173,8 @@
   <button class="btn" id="dockExplorer" aria-expanded="false"><i data-icon="list"></i><span>Hierarchy</span></button>
   <button class="btn" id="dockInspector" aria-expanded="false"><i data-icon="sliders"></i><span>Inspect</span></button>
   <div class="v-sep"></div>
-  <button class="btn active" id="btnOptimise" aria-pressed="true" title="Auto-optimise every model after it is built: same look, fewer vertices to draw"><i data-icon="optimise"></i><span>Optimise</span></button>
+  <button class="btn" id="dockModel" title="Model size and optimisation"><i data-icon="resize"></i><span>Model</span></button>
+  <button class="btn" id="btnOptimise" title="Optimise the current model: weld vertices and reduce triangles, keeping the look"><i data-icon="optimise"></i><span>Optimise</span></button>
   <div class="v-sep"></div>
   <button class="btn" id="dockIO"><i data-icon="download"></i><span>Import / Export</span></button>
   <button class="btn accent" id="dockSpec" title="AI modeling specification"><i data-icon="doc"></i><span>AI Spec</span></button>
@@ -203,7 +204,124 @@
         <i data-icon="upload"></i>
         <div>Tap to browse, or drag and drop files here</div>
         <span class="drop-hint">.glb · .gltf · .fbx · .obj · .stl · .ply · .dae · .3mf · .json · .js · .txt</span>
-        <input type="file" id="fileInput" hidden accept=".glb,.gltf,.fbx,.obj,.stl,.ply,.dae,.3mf,.json,.js,.txt" multiple />
+        <span class="drop-hint drop-hint-sub">Add .mtl and image textures together to keep materials</span>
+        <input type="file" id="fileInput" hidden accept=".glb,.gltf,.fbx,.obj,.stl,.ply,.dae,.3mf,.json,.js,.txt,.mtl,.bin,.png,.jpg,.jpeg,.webp,.tga,.bmp,.gif,.ktx2" multiple />
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Model -->
+<div class="modal-backdrop" id="modelModal">
+  <div class="modal-card glass-strong" role="dialog" aria-modal="true" aria-label="Model size and optimisation">
+    <div class="drawer-header">
+      <span class="drawer-label">Model</span>
+      <button class="btn icon-only" id="btnCloseModel" title="Close"><i data-icon="close"></i></button>
+    </div>
+    <div class="modal-body" id="modelBody">
+      <h4 class="gfx-h">Size</h4>
+      <p class="modal-note">Resizes the whole model, not single parts. Every part scales together and keeps its shape, materials and position relative to the rest.</p>
+      <div class="model-size-now">Current size <strong id="modelSizeNow">—</strong></div>
+      <div class="vec3-row size-grid">
+        <label class="num-field"><span>W</span><input type="number" id="modelSizeX" min="0.001" step="0.01" inputmode="decimal" aria-label="Model width"></label>
+        <label class="num-field"><span>H</span><input type="number" id="modelSizeY" min="0.001" step="0.01" inputmode="decimal" aria-label="Model height"></label>
+        <label class="num-field"><span>D</span><input type="number" id="modelSizeZ" min="0.001" step="0.01" inputmode="decimal" aria-label="Model depth"></label>
+      </div>
+      <label class="check-row"><input type="checkbox" id="modelSizeLock" checked> Keep proportions</label>
+      <div class="modal-actions">
+        <button class="btn" id="btnModelReset">Reset scale</button>
+        <button class="btn accent" id="btnModelApply">Apply size</button>
+      </div>
+
+      <h4 class="gfx-h">Optimise</h4>
+      <p class="modal-note">Optimise in the dock welds duplicate vertices and trims triangles on heavy meshes, then checks the shape is unchanged. Auto-optimise runs the safe weld automatically after every build and import.</p>
+      <div class="switch-row">
+        <div class="switch-copy">
+          <strong>Auto-optimise after builds</strong>
+          <span>Same look, fewer vertices for the GPU. Turn off to keep raw geometry.</span>
+        </div>
+        <!-- From Uiverse.io by santhosh_2608 - https://uiverse.io/santhosh_2608/great-fish-16
+             MIT License, Copyright (c) santhosh_2608 (Santhosh Reddy) -->
+        <label class="dot-matrix-toggle">
+          <input type="checkbox" class="dot-matrix-toggle__input" id="autoOptimiseSwitch" aria-label="Auto-optimise after builds" checked>
+          <span class="dot-matrix-toggle__track">
+            <span class="dot-matrix-toggle__grain" aria-hidden="true"></span>
+            <span class="dot-matrix-toggle__well" aria-hidden="true">
+              <span class="dot-matrix-toggle__matrix">
+                <span class="dot-matrix-toggle__grid">
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+            <span class="dot-matrix-toggle__dot"></span>
+                </span>
+              </span>
+              <span class="dot-matrix-toggle__thumb">
+                <span class="dot-matrix-toggle__grip">
+                <span class="dot-matrix-toggle__pip"></span>
+                <span class="dot-matrix-toggle__pip"></span>
+                <span class="dot-matrix-toggle__pip"></span>
+                <span class="dot-matrix-toggle__pip"></span>
+                <span class="dot-matrix-toggle__pip"></span>
+                <span class="dot-matrix-toggle__pip"></span>
+                <span class="dot-matrix-toggle__pip"></span>
+                <span class="dot-matrix-toggle__pip"></span>
+                <span class="dot-matrix-toggle__pip"></span>
+                </span>
+              </span>
+            </span>
+          </span>
+        </label>
       </div>
     </div>
   </div>

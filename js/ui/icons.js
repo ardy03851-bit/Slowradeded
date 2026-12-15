@@ -11,6 +11,7 @@ const P = {
   grid: '<rect class="f" x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/>',
   wire: '<path class="f" d="M12 3l8.5 4.5v9L12 21l-8.5-4.5v-9z"/><path d="M3.5 7.5L12 12l8.5-4.5M12 12v9"/>',
   frame: '<path d="M8 3.5H6A2.5 2.5 0 0 0 3.5 6v2M16 3.5h2A2.5 2.5 0 0 1 20.5 6v2M8 20.5H6A2.5 2.5 0 0 1 3.5 18v-2M16 20.5h2a2.5 2.5 0 0 0 2.5-2.5v-2"/><rect class="f" x="8.5" y="8.5" width="7" height="7" rx="1.5"/>',
+  resize: '<rect class="f" x="8.5" y="8.5" width="7" height="7" rx="1.8"/><path d="M14.5 3.5h6v6M9.5 20.5h-6v-6" transform="rotate(180 12 12)"/><path d="M20.5 3.5l-6.2 6.2M3.5 20.5l6.2-6.2"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.6a5.4 5.4 0 0 1 0 10.8H11"/>',
   redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.4a5.4 5.4 0 0 0 0 10.8H13"/>',
   camera: '<path class="f" d="M4 8.5A2 2 0 0 1 6 6.5h1.6l1.2-2h6.4l1.2 2H18a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.7" r="3.3"/>',

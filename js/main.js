@@ -18,7 +18,8 @@ import { initIO, importFiles } from './ui/io.js';
 import { showToast } from './ui/toast.js';
 import { actions, addShape, SHAPE_MENU } from './ui/actions.js';
 import { computeWorldBounds } from './engine/scene-graph.js';
-import { loadOptimise, setOptimise, optimiseScene, optimiseSummary, optimiseState } from './engine/optimise.js';
+import { loadOptimise, optimiseModel, optimiseReport } from './engine/optimise.js';
+import { initModelPanel, syncModelPanel } from './ui/model.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE_KEY = 'bench.script.v1';
@@ -68,7 +69,7 @@ function togglePanel(key, force) {
   if (!restoringUI) try { localStorage.setItem('bench.panels', JSON.stringify(Object.fromEntries(Object.entries(panels).map(([k, v]) => [k, v.el.classList.contains('open')])))); } catch { /* private mode */ }
 }
 let restoringUI = false;
-const modals = ['ioModal', 'specModal', 'helpModal', 'graphicsModal'];
+const modals = ['ioModal', 'specModal', 'helpModal', 'graphicsModal', 'modelModal'];
 function closeModals() { modals.forEach(id => $(id).classList.remove('open')); closeShapeMenu(); }
 function openModal(id) { closeModals(); $(id).classList.add('open'); }
 
@@ -82,10 +83,11 @@ $('btnCloseInspector').addEventListener('click', () => togglePanel('inspector', 
 $('btnExpandCmd').addEventListener('click', () => $('cmdDrawer').classList.toggle('expanded'));
 
 $('dockIO').addEventListener('click', () => openModal('ioModal'));
+$('dockModel').addEventListener('click', () => openModal('modelModal'));
 $('dockSpec').addEventListener('click', () => { $('specPreview').value = AI_SPEC.text; openModal('specModal'); });
 $('btnGraphics').addEventListener('click', () => openModal('graphicsModal'));
 $('btnHelp').addEventListener('click', () => openModal('helpModal'));
-for (const [btn, id] of [['btnCloseIO', 'ioModal'], ['btnCloseSpec', 'specModal'], ['btnCloseHelp', 'helpModal'], ['btnCloseGraphics', 'graphicsModal']]) {
+for (const [btn, id] of [['btnCloseIO', 'ioModal'], ['btnCloseSpec', 'specModal'], ['btnCloseHelp', 'helpModal'], ['btnCloseGraphics', 'graphicsModal'], ['btnCloseModel', 'modelModal']]) {
   $(btn).addEventListener('click', closeModals);
   $(id).addEventListener('click', e => { if (e.target.id === id) closeModals(); });
 }
@@ -134,27 +136,26 @@ $('btnWire').addEventListener('click', (e) => {
 });
 $('btnFrame').addEventListener('click', () => frameObject(lastSelected() || modelRoot));
 
-/* ---------- Automatic model optimisation ---------- */
+/* ---------- Model optimisation ---------- */
 const optimiseBtn = $('btnOptimise');
-function syncOptimiseBtn() {
-  const on = optimiseState.enabled;
-  optimiseBtn.classList.toggle('active', on);
-  optimiseBtn.setAttribute('aria-pressed', String(on));
-  optimiseBtn.title = on
-    ? 'Auto-optimise is on: every model is optimised after it is built (same look, less GPU work). Click to turn off'
-    : 'Auto-optimise is off: models keep their raw geometry. Click to turn on';
-}
-syncOptimiseBtn();
-optimiseBtn.addEventListener('click', () => {
-  const on = setOptimise(!optimiseState.enabled);
-  syncOptimiseBtn();
-  if (on) {
-    const line = optimiseSummary(optimiseScene(modelRoot));
-    showToast(line || 'Auto-optimise on — models stay identical, just lighter');
+optimiseBtn.addEventListener('click', async () => {
+  if (optimiseBtn.dataset.busy) return;
+  optimiseBtn.dataset.busy = '1';
+  optimiseBtn.classList.add('active');
+  showToast('Optimising model — welding and reducing triangles…');
+  try {
+    const result = await optimiseModel(modelRoot);
+    const line = optimiseReport(result);
+    showToast(line);
     if (line) appendConsole(line, 'info');
     refreshAll();
-  } else {
-    showToast('Auto-optimise off — new builds keep raw geometry');
+    syncModelPanel();
+  } catch (err) {
+    console.error(err);
+    showToast(`Optimise failed: ${err.message || err}`);
+  } finally {
+    delete optimiseBtn.dataset.busy;
+    optimiseBtn.classList.remove('active');
   }
 });
 
@@ -327,6 +328,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 initIO();
+initModelPanel();
 startLoop();
 renderTree();
 renderInspector();
