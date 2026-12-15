@@ -47,7 +47,7 @@ export async function openStudio() {
   const url = new URL('studio.html', window.location.href).href;
   let win = null;
   try {
-    win = window.open(url, 'bench-studio');
+    win = window.open(url, '_blank');
   } catch {
     win = null;
   }
