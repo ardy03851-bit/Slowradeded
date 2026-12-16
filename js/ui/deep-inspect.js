@@ -217,6 +217,7 @@ function setTab(name) {
     const on = btn.dataset.deepTab === name;
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-selected', String(on));
+    btn.tabIndex = on ? 0 : -1;
   });
   document.querySelectorAll('[data-deep-panel]').forEach((panel) => {
     panel.hidden = panel.dataset.deepPanel !== name;
@@ -254,8 +255,20 @@ function bindToggle(id, apply) {
 }
 
 export function initDeepInspect() {
-  document.querySelectorAll('[data-deep-tab]').forEach((btn) => {
+  const tabs = [...document.querySelectorAll('[data-deep-tab]')];
+  tabs.forEach((btn, i) => {
     btn.addEventListener('click', () => setTab(btn.dataset.deepTab));
+    btn.addEventListener('keydown', (e) => {
+      let next = null;
+      if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (!next) return;
+      e.preventDefault();
+      setTab(next.dataset.deepTab);
+      next.focus();
+    });
   });
 
   q('deepName').addEventListener('change', () => {

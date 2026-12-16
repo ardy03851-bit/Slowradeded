@@ -67,9 +67,11 @@ function renderTree() {
     const iconName = shape?.icon || 'box';
     const active = docState.selection.includes(mesh) ? ' active' : '';
     const hidden = mesh.visible ? '' : ' is-hidden';
-    return `<div class="st-tree__row${active}${hidden}" data-object="${mesh.userData.uid}" role="button" tabindex="0">
-      <i data-icon="${iconName}"></i>
-      <span class="st-tree__name">${escapeHtml(mesh.name)}</span>
+    return `<div class="st-tree__row${active}${hidden}" data-object="${mesh.userData.uid}" role="listitem">
+      <button class="st-tree__pick" data-pick aria-pressed="${docState.selection.includes(mesh)}">
+        <i data-icon="${iconName}"></i>
+        <span class="st-tree__name">${escapeHtml(mesh.name)}</span>
+      </button>
       <button class="st-eye" data-eye="${mesh.userData.uid}" title="${mesh.visible ? 'Hide' : 'Show'}" aria-label="${mesh.visible ? 'Hide' : 'Show'} ${escapeHtml(mesh.name)}">
         <i data-icon="${mesh.visible ? 'eye' : 'eyeOff'}"></i>
       </button>
@@ -81,9 +83,6 @@ function renderTree() {
       if (e.target.closest('[data-eye]')) return;
       const mesh = docState.objects.find((o) => o.userData.uid === row.dataset.object);
       select(mesh, { additive: e.shiftKey || e.metaKey || e.ctrlKey });
-    });
-    row.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); }
     });
   });
   host.querySelectorAll('[data-eye]').forEach((btn) => {
@@ -335,6 +334,19 @@ function syncHistory() {
 
 /* ---------- Wiring ---------- */
 
+function setStudioHelp(open) {
+  const help = $('studioHelp');
+  const card = help.querySelector('.st-modal');
+  const wasOpen = help.classList.contains('open');
+  help.classList.toggle('open', open);
+  help.toggleAttribute('inert', !open);
+  help.setAttribute('aria-hidden', String(!open));
+  if (open && !wasOpen) {
+    card.tabIndex = -1;
+    requestAnimationFrame(() => card.focus({ preventScroll: true }));
+  }
+}
+
 export function initUI() {
   hydrateIcons();
   renderMaterialGrid();
@@ -496,9 +508,21 @@ export function initUI() {
   $('btnStudioRedo').addEventListener('click', () => { if (!redo()) toast('Nothing to redo'); });
 
   // Help
-  $('btnStudioHelp').addEventListener('click', () => $('studioHelp').classList.add('open'));
-  $('btnCloseStudioHelp').addEventListener('click', () => $('studioHelp').classList.remove('open'));
-  $('studioHelp').addEventListener('click', (e) => { if (e.target.id === 'studioHelp') $('studioHelp').classList.remove('open'); });
+  $('btnStudioHelp').addEventListener('click', () => setStudioHelp(true));
+  $('btnCloseStudioHelp').addEventListener('click', () => setStudioHelp(false));
+  $('studioHelp').addEventListener('click', (e) => { if (e.target.id === 'studioHelp') setStudioHelp(false); });
+  $('studioHelp').addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const card = $('studioHelp').querySelector('.st-modal');
+    const items = [...$('studioHelp').querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter(el => el.offsetWidth || el.offsetHeight);
+    if (!items.length) { e.preventDefault(); card.focus(); return; }
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (document.activeElement === card) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 
   // Close
   $('btnStudioClose').addEventListener('click', () => {
@@ -541,6 +565,10 @@ function onKey(e) {
     if (e.key === 'Escape') document.activeElement.blur();
     return;
   }
+  if ($('studioHelp').classList.contains('open')) {
+    if (e.key === 'Escape') { e.preventDefault(); setStudioHelp(false); }
+    return;
+  }
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key.toLowerCase() === 'z') {
     e.preventDefault();
@@ -565,7 +593,7 @@ function onKey(e) {
     case 'a': openShapes(); break;
     case 'f': frameSelection(); break;
     case 'x': case 'delete': case 'backspace': removeSelected(); break;
-    case 'escape': closeShapes(); $('studioHelp').classList.remove('open'); select(null); break;
+    case 'escape': closeShapes(); setStudioHelp(false); select(null); break;
     case '1': setView('iso'); break;
     case '2': setView('front'); break;
     case '3': setView('right'); break;

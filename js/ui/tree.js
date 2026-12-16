@@ -74,6 +74,10 @@ export function renderTree() {
     row.style.paddingLeft = `${4 + depth * 14}px`;
     row.setAttribute('role', 'treeitem');
     row.setAttribute('aria-selected', String(state.selected.includes(obj)));
+    row.setAttribute('aria-level', String(depth + 1));
+    row.dataset.node = obj.uuid;
+    row.tabIndex = -1;
+    if (hasKids) row.setAttribute('aria-expanded', String(!isCollapsed));
 
     const chev = document.createElement('button');
     chev.className = 'tree-chev' + (hasKids ? (isCollapsed ? '' : ' open') : ' leaf');
@@ -138,12 +142,52 @@ export function renderTree() {
       e.stopPropagation();
       toggleSelection(obj);
     });
+    row.addEventListener('keydown', (e) => {
+      if (e.target !== row) return;
+      const rows = [...treeList.querySelectorAll('.tree-item')];
+      const i = rows.indexOf(row);
+      const focusAt = (next) => {
+        if (!next) return;
+        rows.forEach(r => { r.tabIndex = -1; });
+        next.tabIndex = 0;
+        next.focus();
+      };
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        setSelection([obj]);
+        focusAt(treeList.querySelector(`.tree-item[data-node="${obj.uuid}"]`));
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        focusAt(rows[Math.min(i + 1, rows.length - 1)]);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        focusAt(rows[Math.max(i - 1, 0)]);
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        focusAt(rows[0]);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        focusAt(rows[rows.length - 1]);
+      } else if (e.key === 'ArrowRight' && hasKids && isCollapsed && !q) {
+        e.preventDefault();
+        collapsed.delete(obj);
+        renderTree();
+        focusAt(treeList.querySelector(`.tree-item[data-node="${obj.uuid}"]`));
+      } else if (e.key === 'ArrowLeft' && hasKids && !isCollapsed && !q) {
+        e.preventDefault();
+        collapsed.add(obj);
+        renderTree();
+        focusAt(treeList.querySelector(`.tree-item[data-node="${obj.uuid}"]`));
+      }
+    });
 
     treeList.appendChild(row);
     if (!isCollapsed) for (const ch of obj.children) buildItem(ch, depth + 1);
   };
 
   for (const ch of modelRoot.children) buildItem(ch, 0);
+  const tabStop = treeList.querySelector('.tree-item[aria-selected="true"]') || treeList.querySelector('.tree-item');
+  if (tabStop) tabStop.tabIndex = 0;
   if (q) countEl.textContent = `${shown} of ${total}`;
   if (q && !shown) treeList.innerHTML = '<div class="empty-state">No parts match this filter.</div>';
 }

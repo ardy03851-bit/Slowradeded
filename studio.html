@@ -34,7 +34,8 @@
 </script>
 </head>
 <body>
-<canvas id="studioCanvas"></canvas>
+<h1 class="sr-only">Studio</h1>
+<canvas id="studioCanvas" role="img" aria-label="3D viewport"></canvas>
 
 <header class="st-top glass" id="studioTop">
   <div class="st-brand">
@@ -85,7 +86,7 @@
     <span>Scene</span>
     <button class="st-icon st-icon--sm" id="btnCloseScenePanel" title="Hide scene list"><i data-icon="close"></i></button>
   </div>
-  <div class="st-tree" id="studioTree"></div>
+  <div class="st-tree" id="studioTree" role="list" aria-label="Scene hierarchy"></div>
   <div class="st-panel__foot">
     <button class="st-mini" id="btnDup" title="Duplicate (Ctrl/Cmd+D)"><i data-icon="copy"></i><span>Duplicate</span></button>
     <button class="st-mini" id="btnHide" title="Hide or show"><i data-icon="eyeOff"></i><span>Hide</span></button>
@@ -217,7 +218,7 @@
   <div class="st-shape-grid" id="shapeGrid"></div>
 </section>
 
-<div class="st-modal-backdrop" id="studioHelp">
+<div class="st-modal-backdrop" id="studioHelp" inert aria-hidden="true">
   <div class="st-modal glass-strong" role="dialog" aria-modal="true" aria-label="Studio help">
     <div class="st-panel__head">
       <span>Studio</span>

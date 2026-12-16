@@ -75,8 +75,61 @@ function togglePanel(key, force) {
 }
 let restoringUI = false;
 const modals = ['ioModal', 'specModal', 'helpModal', 'graphicsModal', 'modelModal', 'deepModal'];
-function closeModals() { modals.forEach(id => $(id).classList.remove('open')); closeShapeMenu(); }
-function openModal(id) { closeModals(); $(id).classList.add('open'); }
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+let modalReturnFocus = null;
+
+function setModalState(id, open) {
+  const el = $(id);
+  if (!el) return;
+  el.classList.toggle('open', open);
+  el.toggleAttribute('inert', !open);
+  el.setAttribute('aria-hidden', String(!open));
+}
+
+function closeModals(restoreFocus = true) {
+  const wasOpen = modals.some(id => $(id).classList.contains('open'));
+  modals.forEach(id => setModalState(id, false));
+  closeShapeMenu();
+  if (wasOpen && restoreFocus && modalReturnFocus && document.contains(modalReturnFocus)) {
+    modalReturnFocus.focus({ preventScroll: true });
+  }
+  if (wasOpen) modalReturnFocus = null;
+}
+
+function openModal(id) {
+  const prior = document.activeElement;
+  closeModals(false);
+  modalReturnFocus = prior && prior !== document.body ? prior : null;
+  setModalState(id, true);
+  const card = $(id).querySelector('.modal-card');
+  if (card) {
+    card.tabIndex = -1;
+    requestAnimationFrame(() => card.focus({ preventScroll: true }));
+  }
+}
+
+// Keep keyboard focus inside the open dialog and restore it on close.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const open = document.querySelector('.modal-backdrop.open');
+  if (!open) return;
+  const card = open.querySelector('.modal-card');
+  const items = [...open.querySelectorAll(FOCUSABLE)].filter(el => el.offsetWidth || el.offsetHeight || el === document.activeElement);
+  if (!items.length) { e.preventDefault(); card?.focus(); return; }
+  const first = items[0];
+  const last = items[items.length - 1];
+  const active = document.activeElement;
+  if (active === card || !open.contains(active)) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  } else if (e.shiftKey && active === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}, true);
 
 document.addEventListener('open-panel', e => togglePanel(e.detail, true));
 document.addEventListener('close-modals', closeModals);
@@ -321,6 +374,7 @@ window.addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key === 'Enter') { e.preventDefault(); runScript(codeEditor.value, { append: e.shiftKey }); return; }
   if (e.key === 'Escape' && document.querySelector('.modal-backdrop.open')) { closeModals(); return; }
+  if (document.querySelector('.modal-backdrop.open')) return;
   const tag = document.activeElement?.tagName;
   if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
   const k = e.key.toLowerCase();
