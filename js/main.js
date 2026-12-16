@@ -14,6 +14,7 @@ import { runScript, appendConsole } from './runner.js';
 import { hydrateIcons, icon } from './ui/icons.js';
 import { renderTree } from './ui/tree.js';
 import { renderInspector } from './ui/inspector.js';
+import { initDeepInspect, refreshDeepInspect } from './ui/deep-inspect.js';
 import { initIO, importFiles, restoreImports } from './ui/io.js';
 import { clearImports } from './engine/import-store.js';
 import { showToast } from './ui/toast.js';
@@ -73,7 +74,7 @@ function togglePanel(key, force) {
   if (!restoringUI) try { localStorage.setItem('bench.panels', JSON.stringify(Object.fromEntries(Object.entries(panels).map(([k, v]) => [k, v.el.classList.contains('open')])))); } catch { /* private mode */ }
 }
 let restoringUI = false;
-const modals = ['ioModal', 'specModal', 'helpModal', 'graphicsModal', 'modelModal'];
+const modals = ['ioModal', 'specModal', 'helpModal', 'graphicsModal', 'modelModal', 'deepModal'];
 function closeModals() { modals.forEach(id => $(id).classList.remove('open')); closeShapeMenu(); }
 function openModal(id) { closeModals(); $(id).classList.add('open'); }
 
@@ -87,13 +88,15 @@ $('btnCloseInspector').addEventListener('click', () => togglePanel('inspector', 
 $('btnExpandCmd').addEventListener('click', () => $('cmdDrawer').classList.toggle('expanded'));
 
 $('dockIO').addEventListener('click', () => openModal('ioModal'));
+function openDeepInspect() { refreshDeepInspect(); openModal('deepModal'); }
+$('dockDeepInspect').addEventListener('click', openDeepInspect);
 $('dockModel').addEventListener('click', () => openModal('modelModal'));
 $('dockStudio').addEventListener('click', (e) => { e.preventDefault(); openStudio(); });
 $('btnOpenStudio').addEventListener('click', () => openStudio());
 $('dockSpec').addEventListener('click', () => { $('specPreview').value = AI_SPEC.text; openModal('specModal'); });
 $('btnGraphics').addEventListener('click', () => openModal('graphicsModal'));
 $('btnHelp').addEventListener('click', () => openModal('helpModal'));
-for (const [btn, id] of [['btnCloseIO', 'ioModal'], ['btnCloseSpec', 'specModal'], ['btnCloseHelp', 'helpModal'], ['btnCloseGraphics', 'graphicsModal'], ['btnCloseModel', 'modelModal']]) {
+for (const [btn, id] of [['btnCloseIO', 'ioModal'], ['btnCloseSpec', 'specModal'], ['btnCloseHelp', 'helpModal'], ['btnCloseGraphics', 'graphicsModal'], ['btnCloseModel', 'modelModal'], ['btnCloseDeep', 'deepModal']]) {
   $(btn).addEventListener('click', closeModals);
   $(id).addEventListener('click', e => { if (e.target.id === id) closeModals(); });
 }
@@ -328,6 +331,7 @@ window.addEventListener('keydown', (e) => {
   if (!mod && !e.altKey && ['1', '2', '3', '4'].includes(k)) { frameObject(lastSelected() || modelRoot, ['iso', 'front', 'right', 'top'][+k - 1]); return; }
   if (!mod && k === 'r') { toggleOrbit(); return; }
   if (!mod && k === 'p') { $('btnShot').click(); return; }
+  if (!mod && k === 'i') { openDeepInspect(); return; }
   if (!mod && k === 'h') { toggleHidden(); return; }
   if (k.startsWith('arrow') && state.selected.length) { e.preventDefault(); nudge(k, e.shiftKey, e.altKey); return; }
   if (mod) { if (k === 'd') { e.preventDefault(); actions.duplicate(); } return; }
@@ -356,6 +360,7 @@ function initDockOverflow() {
 }
 
 initIO();
+initDeepInspect();
 initResizeHandles();
 initDockOverflow();
 initStudioBridge();

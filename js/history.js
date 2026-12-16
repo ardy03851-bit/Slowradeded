@@ -2,6 +2,41 @@
 // geometry is never copied, so objects removed by an edit stay alive until the history lets go of them.
 const LIMIT = 50;
 
+// Material properties captured on every snapshot, so surface edits from the inspector and Deep
+// Inspect both undo cleanly. Only properties the material actually has are recorded.
+const MAT_SCALARS = [
+  'metalness', 'roughness', 'clearcoat', 'clearcoatRoughness', 'sheen', 'sheenRoughness',
+  'iridescence', 'iridescenceIOR', 'transmission', 'ior', 'thickness', 'envMapIntensity',
+  'specularIntensity', 'reflectivity', 'emissiveIntensity', 'opacity', 'wireframe', 'flatShading',
+  'toneMapped', 'transparent', 'depthWrite', 'alphaTest',
+];
+const MAT_RECOMPILE = ['flatShading', 'side', 'transparent', 'wireframe', 'alphaTest'];
+
+function snapshotMaterial(m) {
+  if (!m) return null;
+  const s = { userData: m.userData ? { ...m.userData } : null };
+  for (const k of MAT_SCALARS) if (k in m) s[k] = m[k];
+  if (m.color?.getHex) s.color = m.color.getHex();
+  if (m.emissive?.getHex) s.emissive = m.emissive.getHex();
+  if (m.side !== undefined) s.side = m.side;
+  return s;
+}
+
+function restoreMaterial(m, s) {
+  if (!m || !s) return;
+  let recompile = false;
+  for (const k of MAT_SCALARS) {
+    if (!(k in s) || !(k in m) || m[k] === s[k]) continue;
+    m[k] = s[k];
+    if (MAT_RECOMPILE.includes(k)) recompile = true;
+  }
+  if (s.color !== undefined && m.color?.setHex) m.color.setHex(s.color);
+  if (s.emissive !== undefined && m.emissive?.setHex) m.emissive.setHex(s.emissive);
+  if (s.side !== undefined && 'side' in m && m.side !== s.side) { m.side = s.side; recompile = true; }
+  if (s.userData) m.userData = { ...s.userData };
+  if (recompile) m.needsUpdate = true;
+}
+
 function walk(root, fn) { for (const c of root.children) { fn(c); walk(c, fn); } }
 
 function disposeNode(o) {
@@ -28,6 +63,7 @@ export function createHistory(root, { onRestore = () => {}, onUpdate = () => {} 
         visible: o.visible, name: o.name, userData: { ...o.userData }, mat,
         color: m0?.color?.getHex?.(), rough: m0 && 'roughness' in m0 ? m0.roughness : undefined,
         base: m0?.userData?.baseColor, roughData: m0?.userData?.roughness,
+        matStates: mat ? (Array.isArray(mat) ? mat : [mat]).map(snapshotMaterial) : null,
       });
       parents.set(o, o.children.slice());
     });
@@ -51,6 +87,10 @@ export function createHistory(root, { onRestore = () => {}, onUpdate = () => {} 
         if (m0?.color && r.color !== undefined) m0.color.setHex(r.color);
         if (m0 && r.rough !== undefined) m0.roughness = r.rough;
         if (m0?.userData) { if (r.base !== undefined) m0.userData.baseColor = r.base; if (r.roughData !== undefined) m0.userData.roughness = r.roughData; }
+        if (r.matStates) {
+          const live = Array.isArray(r.mat) ? r.mat : [r.mat];
+          r.matStates.forEach((state, i) => restoreMaterial(live[i], state));
+        }
       }
     }
     root.updateMatrixWorld(true);

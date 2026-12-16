@@ -173,6 +173,7 @@
   <button class="btn" id="dockCmd" aria-expanded="false"><i data-icon="terminal"></i><span>Command</span></button>
   <button class="btn" id="dockExplorer" aria-expanded="false"><i data-icon="list"></i><span>Hierarchy</span></button>
   <button class="btn" id="dockInspector" aria-expanded="false"><i data-icon="sliders"></i><span>Inspect</span></button>
+  <button class="btn" id="dockDeepInspect" title="Deep Inspect: a full surface, finish and form window (I)"><i data-icon="sparkle"></i><span>Deep Inspect</span></button>
   <div class="v-sep"></div>
   <button class="btn" id="dockModel" title="Model size and optimisation"><i data-icon="resize"></i><span>Model</span></button>
   <button class="btn" id="btnOptimise" title="Optimise the current model: weld vertices and reduce triangles, keeping the look"><i data-icon="optimise"></i><span>Optimise</span></button>
@@ -439,6 +440,151 @@
   </div>
 </div>
 
+<!-- Deep Inspect -->
+<div class="modal-backdrop" id="deepModal">
+  <div class="modal-card deep-card glass-strong" role="dialog" aria-modal="true" aria-label="Deep Inspect">
+    <div class="drawer-header">
+      <div class="drawer-group">
+        <span class="drawer-label">Deep Inspect</span>
+        <span class="deep-part" id="deepPartName">No selection</span>
+      </div>
+      <button class="btn icon-only" id="btnCloseDeep" title="Close"><i data-icon="close"></i></button>
+    </div>
+    <div class="deep-tabs" role="tablist" aria-label="Deep Inspect sections">
+      <button class="deep-tab active" id="deepTabForm" data-deep-tab="form" role="tab" aria-selected="true">Form</button>
+      <button class="deep-tab" id="deepTabSurface" data-deep-tab="surface" role="tab" aria-selected="false">Surface</button>
+      <button class="deep-tab" id="deepTabFinish" data-deep-tab="finish" role="tab" aria-selected="false">Finish</button>
+    </div>
+    <div class="modal-body deep-body">
+      <div class="deep-empty" id="deepEmpty">Select a part in the viewport or hierarchy to tune its form and surface here.</div>
+      <div id="deepControls" hidden>
+
+        <section class="deep-panel" data-deep-panel="form">
+          <div class="deep-grid">
+            <div class="deep-block">
+              <h4 class="gfx-h">Identity</h4>
+              <input class="text-input" id="deepName" aria-label="Part name" spellcheck="false">
+              <p class="deep-hint" id="deepKind"></p>
+            </div>
+            <div class="deep-block">
+              <h4 class="gfx-h">Position</h4>
+              <div class="vec3-row">
+                <label class="num-field"><span>X</span><input type="number" step="0.1" id="deepPosX" aria-label="Position X"></label>
+                <label class="num-field"><span>Y</span><input type="number" step="0.1" id="deepPosY" aria-label="Position Y"></label>
+                <label class="num-field"><span>Z</span><input type="number" step="0.1" id="deepPosZ" aria-label="Position Z"></label>
+              </div>
+            </div>
+            <div class="deep-block">
+              <h4 class="gfx-h">Rotation (deg)</h4>
+              <div class="vec3-row">
+                <label class="num-field"><span>X</span><input type="number" step="5" id="deepRotX" aria-label="Rotation X"></label>
+                <label class="num-field"><span>Y</span><input type="number" step="5" id="deepRotY" aria-label="Rotation Y"></label>
+                <label class="num-field"><span>Z</span><input type="number" step="5" id="deepRotZ" aria-label="Rotation Z"></label>
+              </div>
+            </div>
+            <div class="deep-block">
+              <h4 class="gfx-h">Scale</h4>
+              <div class="vec3-row">
+                <label class="num-field"><span>X</span><input type="number" step="0.1" id="deepSclX" aria-label="Scale X"></label>
+                <label class="num-field"><span>Y</span><input type="number" step="0.1" id="deepSclY" aria-label="Scale Y"></label>
+                <label class="num-field"><span>Z</span><input type="number" step="0.1" id="deepSclZ" aria-label="Scale Z"></label>
+              </div>
+            </div>
+          </div>
+          <div class="deep-actions">
+            <button class="btn" id="deepGround">Drop to floor</button>
+            <button class="btn" id="deepResetRot">Reset rotation</button>
+            <button class="btn" id="deepResetScale">Reset scale</button>
+          </div>
+        </section>
+
+        <section class="deep-panel" data-deep-panel="surface" hidden>
+          <h4 class="gfx-h">Material</h4>
+          <div class="mat-grid deep-mat-grid">
+            <button class="mat-btn" data-deep-mat="plastic">Plastic</button>
+            <button class="mat-btn" data-deep-mat="metal">Metal</button>
+            <button class="mat-btn" data-deep-mat="brushed">Brushed</button>
+            <button class="mat-btn" data-deep-mat="rubber">Rubber</button>
+            <button class="mat-btn" data-deep-mat="fabric">Fabric</button>
+            <button class="mat-btn" data-deep-mat="pearl">Pearl</button>
+            <button class="mat-btn" data-deep-mat="glass">Glass</button>
+            <button class="mat-btn" data-deep-mat="frosted">Frosted</button>
+            <button class="mat-btn" data-deep-mat="neon">Neon</button>
+          </div>
+          <div class="deep-grid">
+            <div class="deep-block">
+              <h4 class="gfx-h">Base colour</h4>
+              <div class="color-row">
+                <input type="color" id="deepColor" aria-label="Base colour">
+                <input type="text" class="text-input" id="deepColorHex" aria-label="Base colour hex" spellcheck="false">
+              </div>
+              <p class="deep-hint">Metalness makes a surface mirror-like; roughness softens the highlight. Lower both for polished chrome.</p>
+            </div>
+            <div class="deep-block">
+              <h4 class="gfx-h">Core response</h4>
+              <div class="deep-range"><label for="deepMetalness">Metalness</label><input type="range" id="deepMetalness" min="0" max="1" step="0.01" value="0"><span class="range-val" id="deepMetalnessVal">0.00</span></div>
+              <div class="deep-range"><label for="deepRoughness">Roughness</label><input type="range" id="deepRoughness" min="0.02" max="1" step="0.02" value="0.32"><span class="range-val" id="deepRoughnessVal">0.32</span></div>
+              <div class="deep-range"><label for="deepReflect">Reflection</label><input type="range" id="deepReflect" min="0" max="3" step="0.05" value="1"><span class="range-val" id="deepReflectVal">1.00</span></div>
+            </div>
+            <div class="deep-block">
+              <h4 class="gfx-h">Coating</h4>
+              <div class="deep-range"><label for="deepClearcoat">Clearcoat</label><input type="range" id="deepClearcoat" min="0" max="1" step="0.01" value="0"><span class="range-val" id="deepClearcoatVal">0.00</span></div>
+              <div class="deep-range"><label for="deepClearcoatRough">Coat roughness</label><input type="range" id="deepClearcoatRough" min="0" max="1" step="0.01" value="0.2"><span class="range-val" id="deepClearcoatRoughVal">0.20</span></div>
+              <div class="deep-range"><label for="deepIridescence">Iridescence</label><input type="range" id="deepIridescence" min="0" max="1" step="0.01" value="0"><span class="range-val" id="deepIridescenceVal">0.00</span></div>
+              <div class="deep-range"><label for="deepSheen">Sheen</label><input type="range" id="deepSheen" min="0" max="1" step="0.01" value="0"><span class="range-val" id="deepSheenVal">0.00</span></div>
+            </div>
+            <div class="deep-block">
+              <h4 class="gfx-h">Light &amp; clarity</h4>
+              <div class="deep-range"><label for="deepEmission" id="deepEmissionLabel">Self-glow</label><input type="range" id="deepEmission" min="0" max="4" step="0.05" value="0"><span class="range-val" id="deepEmissionVal">0.00</span></div>
+              <div class="deep-range"><label for="deepOpacity">Opacity</label><input type="range" id="deepOpacity" min="0" max="1" step="0.01" value="1"><span class="range-val" id="deepOpacityVal">1.00</span></div>
+              <div class="deep-range"><label for="deepTransmission">Transmission</label><input type="range" id="deepTransmission" min="0" max="1" step="0.01" value="0"><span class="range-val" id="deepTransmissionVal">0.00</span></div>
+              <div class="deep-range"><label for="deepIOR">Refraction (IOR)</label><input type="range" id="deepIOR" min="1" max="2.5" step="0.01" value="1.5"><span class="range-val" id="deepIORVal">1.50</span></div>
+            </div>
+          </div>
+          <p class="deep-hint deep-note" id="deepPhysNote">Coating, iridescence, sheen and refraction grey out for materials that do not support them.</p>
+        </section>
+
+        <section class="deep-panel" data-deep-panel="finish" hidden>
+          <h4 class="gfx-h">Finish presets</h4>
+          <p class="deep-hint">One tap reworks the surface into a recognisable finish. The part keeps its colour.</p>
+          <div class="deep-presets">
+            <button class="chip deep-preset" data-deep-preset="chrome">Chrome</button>
+            <button class="chip deep-preset" data-deep-preset="satin">Satin</button>
+            <button class="chip deep-preset" data-deep-preset="matte">Matte</button>
+            <button class="chip deep-preset" data-deep-preset="carpaint">Car paint</button>
+            <button class="chip deep-preset" data-deep-preset="ceramic">Ceramic</button>
+            <button class="chip deep-preset" data-deep-preset="velvet">Velvet</button>
+            <button class="chip deep-preset" data-deep-preset="holo">Hologram</button>
+            <button class="chip deep-preset" data-deep-preset="wet">Wet look</button>
+          </div>
+          <div class="deep-grid">
+            <div class="deep-block">
+              <h4 class="gfx-h">Shape &amp; shading</h4>
+              <label class="check-row"><input type="checkbox" id="deepFlat"> Flat shading</label>
+              <label class="check-row"><input type="checkbox" id="deepWire"> Wireframe</label>
+              <label class="check-row"><input type="checkbox" id="deepDoubleSide"> Double-sided</label>
+              <label class="check-row"><input type="checkbox" id="deepToneMapped"> Tone mapped</label>
+              <p class="deep-hint">Flat shading shows every facet; tone mapping lets a surface push past white into glow.</p>
+            </div>
+            <div class="deep-block">
+              <h4 class="gfx-h">Light &amp; shadows</h4>
+              <label class="check-row"><input type="checkbox" id="deepCast"> Casts shadows</label>
+              <label class="check-row"><input type="checkbox" id="deepReceive"> Receives shadows</label>
+              <p class="deep-hint">Turn casting off for glass and neon accents so they stop throwing heavy shadows.</p>
+            </div>
+          </div>
+          <div class="deep-actions">
+            <button class="btn" id="deepCopyFinish">Copy finish</button>
+            <button class="btn" id="deepPasteFinish">Paste finish</button>
+            <button class="btn danger" id="deepResetFinish">Reset finish</button>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Graphics -->
 <div class="modal-backdrop" id="graphicsModal">
   <div class="modal-card glass-strong" role="dialog" aria-modal="true" aria-label="Graphics settings">
@@ -488,6 +634,7 @@
         <dt>Ctrl/Cmd + Z, + Shift</dt><dd>Undo / redo hand edits</dd>
         <dt>Ctrl/Cmd + A</dt><dd>Select all parts</dd>
         <dt>H</dt><dd>Hide or show selected</dd>
+        <dt>I</dt><dd>Deep Inspect: metalness, coatings, glow, finish presets</dd>
         <dt>Arrow keys</dt><dd>Nudge selected (Shift = bigger, Alt = up/down)</dd>
         <dt>1 / 2 / 3 / 4</dt><dd>Iso / front / right / top view</dd>
         <dt>R / P</dt><dd>Turntable / save PNG</dd>
