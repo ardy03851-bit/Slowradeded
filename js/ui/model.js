@@ -3,7 +3,7 @@ import { modelRoot } from '../engine/scene-graph.js';
 import { modelSize, resizeModel, resizeModelUniform, resetModelScale, formatSize } from '../engine/resize.js';
 import { setResizeHandles, resizeHandlesOn } from './resize-gizmo.js';
 import { optimiseState, setOptimise } from '../engine/optimise.js';
-import { refreshAll } from '../scene-ops.js';
+import { refreshAll, history } from '../scene-ops.js';
 import { requestRender } from '../render/stage.js';
 import { showToast } from './toast.js';
 
@@ -37,9 +37,11 @@ function applySize() {
     const changed = ['x', 'y', 'z'].find(a => valid(typed[a]) && Math.abs(typed[a] - current[a]) > 1e-6);
     if (!changed) { showToast('Enter a size first'); return; }
     const k = typed[changed] / current[changed];
+    history.push();
     result = resizeModel({ x: current.x * k, y: current.y * k, z: current.z * k }, modelRoot);
   } else {
     if (!valid(typed.x) && !valid(typed.y) && !valid(typed.z)) { showToast('Enter at least one size'); return; }
+    history.push();
     result = resizeModel(typed, modelRoot);
   }
   if (!result) { showToast('That size is not valid'); return; }
@@ -54,6 +56,7 @@ export function initModelPanel() {
 
   $('btnModelApply').addEventListener('click', applySize);
   $('btnModelReset').addEventListener('click', () => {
+    history.push();
     const size = resetModelScale(modelRoot);
     refreshAll();
     requestRender();
@@ -80,6 +83,8 @@ export function initModelPanel() {
   // Quick sizes and scale chips: one tap for the common cases.
   for (const btn of document.querySelectorAll('[data-model-size]')) {
     btn.addEventListener('click', () => {
+      if (!modelSize(modelRoot).x) { showToast('Nothing to resize — the scene is empty'); return; }
+      history.push();
       const res = resizeModelUniform(Number(btn.dataset.modelSize), modelRoot);
       if (!res) { showToast('Nothing to resize — the scene is empty'); return; }
       refreshAll();
@@ -93,6 +98,7 @@ export function initModelPanel() {
       const cur = modelSize(modelRoot);
       if (!cur.x) { showToast('Nothing to resize — the scene is empty'); return; }
       const k = Number(btn.dataset.modelScale);
+      history.push();
       const res = resizeModel({ x: cur.x * k, y: cur.y * k, z: cur.z * k }, modelRoot);
       if (!res) { showToast('That size is not valid'); return; }
       refreshAll();

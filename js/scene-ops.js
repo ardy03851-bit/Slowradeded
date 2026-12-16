@@ -4,11 +4,15 @@ import { userLightsRoot, selectionBox, fitShadowFrustum, updateSelectionHelper, 
 import { state, notify } from './state.js';
 import { createHistory } from './history.js';
 import { removeImport } from './engine/import-store.js';
+import { getGraphicsState, applyGraphicsState } from './render/quality.js';
 
 /** Undo/redo for hand edits; a script run resets it. */
 export const history = createHistory(modelRoot, {
   onRestore: () => { state.selected = []; refreshAll(); },
   onUpdate: () => document.dispatchEvent(new CustomEvent('history-update')),
+  // Graphics and WebGL Lab settings travel with every step, so undo covers looks as well as geometry.
+  captureExtra: getGraphicsState,
+  restoreExtra: applyGraphicsState,
 });
 
 function disposeObject(root) {

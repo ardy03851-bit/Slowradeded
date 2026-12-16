@@ -7,7 +7,7 @@ import {
   frameObject, updateSelectionHelper, startLoop, controls, requestRender,
 } from './render/stage.js';
 import { settings } from './engine/materials.js';
-import { loadGraphics, buildGraphicsUI } from './render/quality.js';
+import { loadGraphics, buildGraphicsUI, setGraphics } from './render/quality.js';
 import { onChange, lastSelected, setSelection, toggleSelection, state } from './state.js';
 import { clearScene, refreshAll, history } from './scene-ops.js';
 import { runScript, appendConsole } from './runner.js';
@@ -58,6 +58,8 @@ function undo() { if (history.undo()) showToast('Undone'); else showToast('Nothi
 function redo() { if (history.redo()) showToast('Redone'); else showToast('Nothing to redo'); }
 $('btnUndo').addEventListener('click', undo);
 $('btnRedo').addEventListener('click', redo);
+// Graphics and lab edits capture the state before they mutate; slider drags become one step.
+document.addEventListener('bench-graphics-before', (e) => history.push(e.detail?.coalesce === true, 'graphics'));
 
 /* ---------- Panels & modals ---------- */
 const panels = {
@@ -169,12 +171,12 @@ for (const [btn, id] of [['btnCloseIO', 'ioModal'], ['btnCloseSpec', 'specModal'
 
 /* ---------- Top utility bar ---------- */
 $('btnEnv').addEventListener('click', () => {
+  document.dispatchEvent(new CustomEvent('bench-graphics-before'));
   applyEnv(ENV_ORDER[(ENV_ORDER.indexOf(view.env) + 1) % ENV_ORDER.length]);
   try { localStorage.setItem('bench.env', view.env); } catch { /* private mode */ }
 });
 $('btnBloom').addEventListener('click', (e) => {
-  view.bloom = !view.bloom;
-  requestRender();
+  setGraphics({ bloom: !view.bloom });
   e.currentTarget.classList.toggle('active', view.bloom);
   e.currentTarget.setAttribute('aria-pressed', String(view.bloom));
 });

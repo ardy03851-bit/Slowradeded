@@ -11,7 +11,7 @@ import { modelRoot, NodeHandle, nextId } from '../engine/scene-graph.js';
 import { createMaterial } from '../engine/materials.js';
 import { ensureCSGReady } from '../engine/geometry.js';
 import { selectionBox, applyEnv, view, canvas, renderFrame, frameObject, updateSelectionHelper, renderer } from '../render/stage.js';
-import { clearScene, refreshAll } from '../scene-ops.js';
+import { clearScene, refreshAll, history } from '../scene-ops.js';
 import { runScript } from '../runner.js';
 import { showToast, downloadBlob } from './toast.js';
 import { autoOptimise } from '../engine/optimise.js';
@@ -369,6 +369,7 @@ export function normalizeImportedObject(obj, filename, opts = {}) {
     new NodeHandle(ch);
   });
   if (importId) obj.userData.importId = importId;
+  if (!quiet) history.push();
   modelRoot.add(obj);
   autoOptimise(modelRoot);
   refreshAll();

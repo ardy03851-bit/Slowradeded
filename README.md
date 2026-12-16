@@ -18,7 +18,8 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - `index.html`, `css/style.css`: layout and theme (calm, low-bloom palette)
 - `js/boot.js`, `js/main.js`: entry point and UI wiring
 - `js/render/stage.js`: renderer, lights, grid, bloom, cinematic grade and optional Advanced WebGL pass, on-demand render loop, nine scenes
-- `js/render/quality.js`: graphics presets (Performance, Balanced, Quality, Studio, Ultra), fine controls and Advanced WebGL effects, saved per device
+- `js/render/quality.js`: graphics presets (Performance, Balanced, Quality, Studio, Ultra), fine controls and the Advanced WebGL Lab, saved per device
+- `js/render/webgl-lab.js`: the pure WebGL effect language — effect definitions, stack validation, saved looks and fragment-shader generation
 - `js/workspace.js`, `js/studio/workspace.js`: autosave and exact restore of the bench and Studio workspaces
 - `js/engine/`: geometry, materials, scene graph, CSG, script API, extra tools, mesh sculpting (`sculpt.js`), automatic repairs (`autofix.js`), automatic optimisation (`optimise.js`), whole-model resize (`resize.js`), saved imports (`import-store.js`), workspace snapshots (`workspace-store.js`)
 - `js/ui/`: icons, hierarchy tree, inspector, Deep Inspect (`deep-inspect.js`), import/export, toasts, actions, the Model panel (`model.js`), the viewport resize handles (`resize-gizmo.js`) and the Studio hand-off (`studio-bridge.js`)
@@ -51,7 +52,7 @@ The app loads three.js and three-bvh-csg from a CDN through an import map, so it
 - Mesh sculpting for AIs: brushes (grab, inflate, pinch, flatten, smooth, noise), deformers (twist, bend, taper, wave, shear, spherify, displace, thicken, subdivide), creators (blob, surface, heightfield, mesh, sdf, metaballs), chainable on any part
 - Automatic repairs, logged as `Auto-fix:` lines: variables named like a tool are renamed, option typos corrected, tiny models scaled up, small gaps snapped, the model grounded. Start a script with `// autofix: off` to disable
 - Scripts have no length limit; fenced code blocks and `javascript` labels are stripped when pasted
-- Graphics side sheet that tunes against the visible live scene, with five presets (Performance, Balanced, Quality, Studio, Ultra), detailed controls (resolution, antialiasing, shadows, glass quality, bloom, tone mapping, exposure, cinematic grade) and a reset to the default preset; scenes: obsidian, studio, gallery, showroom, daylight, golden, dusk, blueprint, void. An Advanced WebGL switch adds neon edge glow, lens-style colour split, scanlines and posterise in one extra fullscreen pass with no new render targets; its four controls stay independent of the quality presets, so switching presets keeps the look, and Reset to default turns it off
+- Graphics side sheet that tunes against the visible live scene, with five presets (Performance, Balanced, Quality, Studio, Ultra), detailed controls (resolution, antialiasing, shadows, glass quality, bloom, tone mapping, exposure, cinematic grade) and a reset to the default preset; scenes: obsidian, studio, gallery, showroom, daylight, golden, dusk, blueprint, void. An Advanced WebGL Lab builds looks from a stack of nine modules — neon edge, colour split, scanlines, posterise, pixelate, kaleidoscope, ripple, duotone and Custom GLSL — with bypass, reordering, two live parameters per effect and four starting looks. Custom GLSL can be compiled against the same stack, up to eight effects compile into one extra fullscreen pass with no new render targets, and up to six named looks are saved with the rest of the graphics settings. The look stays independent of the quality presets, and Reset to default turns effects off
 - Ultra preset: film-style grading with a soft highlight shoulder, lens vignette, fine static grain, AgX tone mapping and 4x MSAA at 2x resolution, tuned to stay smooth rather than just heavy
 - Auto-optimise (switch in the Model panel, on by default): after every script and every import each mesh is welded with `mergeVertices`, so duplicate vertices collapse into an indexed buffer that draws identically with less work. Skinned, morph and multi-material meshes are left alone; switch it off to keep raw geometry
 - Optimise (dock): acts on the model that is already there. It welds duplicate vertices, decimates heavy meshes to about half their triangles with `SimplifyModifier`, then checks the result against the original bounds and surface area and rejects any mesh whose shape would visibly change. Skinned, morph, multi-material and grouped meshes are skipped, and a mesh that has already been simplified is not touched again
@@ -66,14 +67,14 @@ Open it from the dock's Studio button, or from Open in Studio in the Model panel
 - 32 material looks across six groups, plus colour, roughness, metalness, opacity and glow; four lighting environments and a wireframe view
 - Pointer tools for select, move, rotate, scale and pan on mouse, pen and touch, with grid snapping and a live numeric inspector for exact transforms
 - Solid tools: union, cut and intersect through three-bvh-csg; weld vertices; reduce triangles to half with a shape-preservation check; array in a line or a ring
-- Full undo / redo history for every edit, a scene list with per-object visibility, and duplicate, hide and delete actions
+- Full undo / redo history for every edit, a scene list with per-object visibility, and duplicate, hide and delete actions. Graphics, environment and WebGL Lab changes share the same history, and imported models and whole-model resizes undo cleanly
 - Imports GLB, GLTF, OBJ, STL and PLY; exports GLB, OBJ and STL; Send to Bench posts the model straight back into the main editor, where it arrives as a normal import
 - Your Studio document autosaves too: shapes, imports, names, transforms, materials and deletions come back after a reload, and an intentionally empty document stays empty. Launching Studio from the bench still opens the bench model; opening Studio on its own restores your saved document
 - Its own layout for iPad and desktop: a bottom rail and dock on touch widths, side panels on desktop, 40 px targets throughout
 
 ## Workflow extras
 
-- Undo / redo for hand edits (Ctrl/Cmd+Z, Shift to redo): deletes, CSG operations, transforms, materials, visibility. Running a script starts a fresh history.
+- Undo / redo for hand edits (Ctrl/Cmd+Z, Shift to redo): deletes, CSG operations, transforms, whole-model resizes, imports, materials, visibility, graphics settings, environment and WebGL looks. Running a script starts a fresh history.
 - Camera views: Iso, Front, Right and Top (keys 1-4) with smooth glides, docked with the panels; turntable (R) and PNG export (P) sit in the top bar.
 - Select all (Ctrl/Cmd+A), hide or show (H), arrow-key nudging (Shift bigger, Alt vertical), live size readout of the selection.
 - Editor: auto-indent, multi-line Tab and Shift+Tab, Ctrl/Cmd+/ comment toggle.

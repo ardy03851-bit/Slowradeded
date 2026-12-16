@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { camera, canvas, requestRender } from '../render/stage.js';
 import { modelRoot } from '../engine/scene-graph.js';
 import { modelSize, resizeModel, formatSize } from '../engine/resize.js';
-import { refreshAll } from '../scene-ops.js';
+import { refreshAll, history } from '../scene-ops.js';
 import { state } from '../state.js';
 
 const STORE = 'bench.resizeHandles';
@@ -85,7 +85,7 @@ function startDrag(e, kind, axis = null) {
   box.setFromObject(modelRoot);
   box.getCenter(center);
   const centerScreen = project(center);
-  const detail = { kind, axis, start: start.clone(), centerScreen, moved: false };
+  const detail = { kind, axis, start: start.clone(), centerScreen, moved: false, pushed: false };
   detail.dist0 = Math.max(24, Math.hypot(e.clientX - centerScreen.x, e.clientY - centerScreen.y));
   if (kind === 'axis') {
     const vec = AXES.find(a => a.key === axis).vec;
@@ -116,6 +116,7 @@ function onMove(e) {
     const along = dx * drag.ux + dy * drag.uy;
     factor = clamp(along / drag.d0, 0.02, 50);
   }
+  if (!drag.pushed) { history.push(); drag.pushed = true; }
   const target = {};
   if (drag.kind === 'uniform') {
     target.x = drag.start.x * factor;

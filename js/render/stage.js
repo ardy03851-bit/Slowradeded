@@ -267,6 +267,30 @@ export const webglPass = new ShaderPass({
     }`,
 });
 webglPass.enabled = false;
+
+/** Swap the lab shader without disturbing the pass position in the composer. */
+export function setWebGLShader(fragmentShader, uniforms) {
+  const material = webglPass.material;
+  material.fragmentShader = fragmentShader;
+  material.uniforms = uniforms;
+  material.needsUpdate = true;
+  webglPass.uniforms = uniforms;
+}
+
+/** Compile just the fragment shader to catch custom-code mistakes before they reach the canvas. */
+export function validateWebGLShader(fragmentShader) {
+  const gl = renderer.getContext();
+  const shader = gl.createShader(gl.FRAGMENT_SHADER);
+  if (!shader) return { ok: false, log: 'The browser could not create a shader.' };
+  // three.js prepends precision when it builds the real program, so validate with the same base.
+  gl.shaderSource(shader, `precision highp float;\n${fragmentShader}`);
+  gl.compileShader(shader);
+  const ok = !!gl.getShaderParameter(shader, gl.COMPILE_STATUS);
+  const log = ok ? '' : (gl.getShaderInfoLog(shader) || 'Shader did not compile.');
+  gl.deleteShader(shader);
+  return { ok, log };
+}
+
 composer.addPass(renderPass);
 // Half-float targets overflow to Inf above 65504 and one NaN/Inf texel turns into a black square after
 // MSAA resolve, bloom blur and tone mapping. Scrub the HDR image before anything else touches it.

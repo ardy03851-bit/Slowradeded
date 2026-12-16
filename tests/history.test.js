@@ -88,3 +88,30 @@ test('undo restores material colours and emissive changes', () => {
   assert.equal(m.emissive.getHex(), 0x000000);
   assert.equal(m.emissiveIntensity, 1);
 });
+
+test('undo restores whole-model scale on the scene root', () => {
+  const root = new THREE.Group();
+  root.add(mk('part'));
+  const h = createHistory(root);
+  h.push();
+  root.scale.set(2.5, 2.5, 2.5);
+  assert.equal(h.undo(), true);
+  assert.deepEqual(root.scale.toArray(), [1, 1, 1]);
+  assert.equal(h.redo(), true);
+  assert.deepEqual(root.scale.toArray(), [2.5, 2.5, 2.5]);
+});
+
+test('extra graphics state travels with every snapshot and restores on undo', () => {
+  const root = new THREE.Group(); root.add(mk('part'));
+  let extras = { webgl: false, stack: ['edge'] };
+  const h = createHistory(root, {
+    captureExtra: () => JSON.parse(JSON.stringify(extras)),
+    restoreExtra: (value) => { extras = value; },
+  });
+  h.push();
+  extras = { webgl: true, stack: ['scan', 'custom'] };
+  assert.equal(h.undo(), true);
+  assert.deepEqual(extras, { webgl: false, stack: ['edge'] });
+  assert.equal(h.redo(), true);
+  assert.deepEqual(extras, { webgl: true, stack: ['scan', 'custom'] });
+});

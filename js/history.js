@@ -47,15 +47,16 @@ function disposeNode(o) {
   });
 }
 
-export function createHistory(root, { onRestore = () => {}, onUpdate = () => {} } = {}) {
+export function createHistory(root, { onRestore = () => {}, onUpdate = () => {}, captureExtra, restoreExtra } = {}) {
   let undoStack = [];
   let redoStack = [];
   let lastPush = 0;
+  let lastCoalesceKey = null;
 
   function capture() {
     const nodes = new Map();
     const parents = new Map([[root, root.children.slice()]]);
-    walk(root, (o) => {
+    const record = (o) => {
       const mat = o.isMesh ? (Array.isArray(o.material) ? o.material.slice() : o.material) : null;
       const m0 = Array.isArray(mat) ? mat[0] : mat;
       nodes.set(o, {
@@ -66,11 +67,14 @@ export function createHistory(root, { onRestore = () => {}, onUpdate = () => {} 
         matStates: mat ? (Array.isArray(mat) ? mat : [mat]).map(snapshotMaterial) : null,
       });
       parents.set(o, o.children.slice());
-    });
-    return { nodes, parents };
+    };
+    // The root is part of the snapshot too: whole-model resizing scales it directly.
+    record(root);
+    walk(root, record);
+    return { nodes, parents, extra: captureExtra ? captureExtra() : undefined };
   }
 
-  const liveSet = () => { const s = new Set(); walk(root, o => s.add(o)); return s; };
+  const liveSet = () => { const s = new Set([root]); walk(root, o => s.add(o)); return s; };
 
   function apply(snap) {
     for (const [parent, kids] of snap.parents) {
@@ -94,6 +98,7 @@ export function createHistory(root, { onRestore = () => {}, onUpdate = () => {} 
       }
     }
     root.updateMatrixWorld(true);
+    if (restoreExtra && snap.extra !== undefined) restoreExtra(snap.extra);
     onRestore();
   }
 
@@ -110,10 +115,11 @@ export function createHistory(root, { onRestore = () => {}, onUpdate = () => {} 
 
   return {
     /** Call immediately before a user edit. Rapid repeat calls (slider drags) coalesce when `coalesce` is set. */
-    push(coalesce = false) {
+    push(coalesce = false, coalesceKey = 'default') {
       const now = Date.now();
-      if (coalesce && now - lastPush < 700) return;
+      if (coalesce && now - lastPush < 700 && lastCoalesceKey === coalesceKey) return;
       lastPush = now;
+      lastCoalesceKey = coalesce ? coalesceKey : null;
       undoStack.push(capture());
       const dropped = redoStack; redoStack = [];
       let evicted = [];
