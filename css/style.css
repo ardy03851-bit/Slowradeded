@@ -2248,6 +2248,21 @@ html[data-motion="gentle"] .deep-tab { transition: none; }
   .side-modal .deep-part { max-width: 88px; }
   .side-modal .io-grid { grid-template-columns: 1fr; }
 }
+
+/* Advanced WebGL: a compact switch and four effect controls under Rendering. */
+.gfx-adv-head { display: flex; align-items: flex-start; gap: 14px; margin-top: 18px; }
+.gfx-adv-head .gfx-h { margin: 0 0 5px; }
+.gfx-adv-copy { min-width: 0; }
+.gfx-adv-copy p { margin: 0; max-width: 38ch; font-size: 11.5px; line-height: 1.45; color: var(--text-muted); }
+.gfx-switch { position: relative; flex: 0 0 auto; display: flex; align-items: center; width: 52px; height: 44px; cursor: pointer; }
+.gfx-switch input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.gfx-switch span { position: relative; width: 52px; height: 30px; border-radius: 999px; border: 1px solid rgba(168, 190, 218, 0.24); background: rgba(8, 12, 18, 0.8); transition: background 0.18s ease, border-color 0.18s ease; }
+.gfx-switch span::after { content: ""; position: absolute; top: 3px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: rgba(205, 222, 242, 0.72); transition: transform 0.2s var(--ease-out), background 0.2s ease; }
+.gfx-switch input:checked + span { border-color: rgba(143, 176, 220, 0.62); background: var(--accent-soft); }
+.gfx-switch input:checked + span::after { transform: translateX(22px); background: var(--accent); }
+.gfx-switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+html[data-motion="gentle"] .gfx-switch span, html[data-motion="gentle"] .gfx-switch span::after { transition: none; }
+.gfx-adv-panel { padding-top: 2px; }
 .gfx-reset { width: 100%; margin-top: 14px; justify-content: center; }
 @media (pointer: coarse) {
   .side-modal .deep-tab { min-height: 44px; }

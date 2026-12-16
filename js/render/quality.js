@@ -1,7 +1,7 @@
 // Graphics settings: presets + fine controls, persisted in localStorage.
 import * as THREE from 'three';
 import {
-  renderer, composer, rt, bloomPass, keyLight, tuning, ENV_ORDER, ENV_PRESETS, view, applyEnv, handleResize, gradePass, requestRender,
+  renderer, composer, rt, bloomPass, keyLight, tuning, ENV_ORDER, ENV_PRESETS, view, applyEnv, handleResize, gradePass, webglPass, requestRender,
 } from './stage.js';
 
 const STORE = 'bench.graphics.v1';
@@ -24,7 +24,11 @@ export const PRESETS = {
 };
 export const DEFAULT_PRESET = COARSE ? 'balanced' : 'quality';
 
-export const settings = { preset: DEFAULT_PRESET, ...PRESETS[DEFAULT_PRESET] };
+// Advanced WebGL effects are independent of the quality presets: switching presets keeps the
+// lab on, while Reset to default turns it off. One extra fullscreen pass, no new targets.
+const WEBGL_DEFAULTS = { webgl: false, webglEdge: 0.6, webglSplit: 0.3, webglScan: 0.15, webglPoster: 0.2 };
+
+export const settings = { preset: DEFAULT_PRESET, ...PRESETS[DEFAULT_PRESET], ...WEBGL_DEFAULTS };
 const listeners = new Set();
 export const onSettings = (fn) => listeners.add(fn);
 
@@ -63,6 +67,15 @@ function applyAll() {
   const grade = clamp(s.grade, 0, 1, 0);
   gradePass.uniforms.uAmount.value = grade;
   gradePass.enabled = grade > 0.001;
+  const edge = clamp(s.webglEdge, 0, 1, 0.6);
+  const split = clamp(s.webglSplit, 0, 1, 0.3);
+  const scan = clamp(s.webglScan, 0, 1, 0.15);
+  const poster = clamp(s.webglPoster, 0, 1, 0.2);
+  webglPass.uniforms.uEdge.value = edge;
+  webglPass.uniforms.uSplit.value = split;
+  webglPass.uniforms.uScan.value = scan;
+  webglPass.uniforms.uPoster.value = poster;
+  webglPass.enabled = !!s.webgl && (edge + split + scan + poster > 0.005);
   applyEnv(view.env);
   handleResize();
   requestRender();
@@ -78,9 +91,13 @@ export function setGraphics(opts = {}) {
     if (p) Object.assign(settings, p, { preset: String(opts.preset).toLowerCase() }); else ok = false;
   }
   let custom = false;
-  for (const k of Object.keys(PRESETS.balanced)) {
+  const defaults = { ...PRESETS.balanced, ...WEBGL_DEFAULTS };
+  for (const k of Object.keys(defaults)) {
     if (k === 'label' || k === 'note') continue;
-    if (opts[k] !== undefined) { settings[k] = k === 'toneMap' ? String(opts[k]).toLowerCase() : (typeof PRESETS.balanced[k] === 'boolean' ? Boolean(opts[k]) : Number(opts[k])); custom = true; }
+    if (opts[k] !== undefined) {
+      settings[k] = k === 'toneMap' ? String(opts[k]).toLowerCase() : (typeof defaults[k] === 'boolean' ? Boolean(opts[k]) : Number(opts[k]));
+      if (!(k in WEBGL_DEFAULTS)) custom = true;
+    }
   }
   if (custom && opts.preset === undefined) settings.preset = 'custom';
   if (opts.bloom !== undefined) { view.bloom = settings.bloom; document.getElementById('btnBloom')?.classList.toggle('active', view.bloom); }
@@ -112,17 +129,32 @@ const SLIDERS = [
   ['gridOpacity', 'Grid strength', 0, 2.5, 0.1, v => v.toFixed(1)],
   ['grade', 'Cinematic grade', 0, 1, 0.05, v => v.toFixed(2)],
 ];
+const WEBGL_SLIDERS = [
+  ['webglEdge', 'Edge glow', 0, 1, 0.05, v => v.toFixed(2)],
+  ['webglSplit', 'Colour split', 0, 1, 0.05, v => v.toFixed(2)],
+  ['webglScan', 'Scanlines', 0, 1, 0.05, v => v.toFixed(2)],
+  ['webglPoster', 'Posterise', 0, 1, 0.05, v => v.toFixed(2)],
+];
 
 export function buildGraphicsUI(root) {
   const sceneChips = ENV_ORDER.map(k => `<button class="mat-btn" data-scene="${k}">${ENV_PRESETS[k].label}</button>`).join('');
   const presetCards = Object.entries(PRESETS).map(([k, p]) => `<button class="io-card" data-preset="${k}"><strong>${p.label}</strong><span>${p.note}</span></button>`).join('');
   const sliders = SLIDERS.map(([k, label, min, max, step]) => `<div class="range-row"><label for="gfx_${k}">${label}</label><input type="range" id="gfx_${k}" data-key="${k}" min="${min}" max="${max}" step="${step}"><span class="range-val" id="gfxv_${k}"></span></div>`).join('');
+  const webglSliders = WEBGL_SLIDERS.map(([k, label, min, max, step]) => `<div class="range-row"><label for="gfx_${k}">${label}</label><input type="range" id="gfx_${k}" data-key="${k}" min="${min}" max="${max}" step="${step}"><span class="range-val" id="gfxv_${k}"></span></div>`).join('');
   const tones = Object.entries(TONE_MAPS).map(([k, [l]]) => `<button class="mat-btn" data-tone="${k}">${l}</button>`).join('');
   root.innerHTML = `
     <p class="modal-note">Pick a preset, then fine-tune against the live scene beside this panel. Changes apply immediately and are saved on this device. Higher values look better but use more battery.</p>
     <div class="io-grid" id="gfxPresets">${presetCards}</div>
     <h4 class="gfx-h">Scene</h4><div class="mat-grid gfx-scenes" id="gfxScenes">${sceneChips}</div>
     <h4 class="gfx-h">Rendering</h4>${sliders}
+    <div class="gfx-adv-head">
+      <div class="gfx-adv-copy">
+        <h4 class="gfx-h">Advanced WebGL</h4>
+        <p>Neon edges, lens split, scanlines and posterise in one extra pass, with no extra render targets. Turn it off if older hardware runs warm.</p>
+      </div>
+      <label class="gfx-switch"><input type="checkbox" id="gfxWebGLOn" aria-label="Enable Advanced WebGL effects"><span aria-hidden="true"></span></label>
+    </div>
+    <div class="gfx-adv-panel" id="gfxWebGLControls" hidden>${webglSliders}</div>
     <h4 class="gfx-h">Tone mapping</h4><div class="mat-grid gfx-tones" id="gfxTones">${tones}</div>
     <div class="range-row"><label for="gfxBloomOn">Neon bloom</label><input type="checkbox" id="gfxBloomOn"></div>
     <button class="btn gfx-reset" data-gfx-reset="1">Reset to default</button>`;
@@ -135,18 +167,26 @@ export function buildGraphicsUI(root) {
       el.value = settings[k];
       root.querySelector(`#gfxv_${k}`).textContent = fmt(Number(settings[k]));
     }
+    root.querySelector('#gfxWebGLOn').checked = !!settings.webgl;
+    root.querySelector('#gfxWebGLControls').hidden = !settings.webgl;
+    for (const [k, , , , , fmt] of WEBGL_SLIDERS) {
+      const el = root.querySelector(`#gfx_${k}`);
+      el.value = settings[k];
+      root.querySelector(`#gfxv_${k}`).textContent = fmt(Number(settings[k]));
+    }
     root.querySelector('#gfxBloomOn').checked = view.bloom;
   };
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.preset) setGraphics({ preset: t.dataset.preset });
-    else if (t.dataset.gfxReset) setGraphics({ preset: DEFAULT_PRESET });
+    else if (t.dataset.gfxReset) setGraphics({ preset: DEFAULT_PRESET, ...WEBGL_DEFAULTS });
     else if (t.dataset.tone) setGraphics({ toneMap: t.dataset.tone });
     else if (t.dataset.scene) { applyEnv(t.dataset.scene); sync(); }
   });
   root.addEventListener('input', (e) => {
     const el = e.target;
-    if (el.dataset?.key) setGraphics({ [el.dataset.key]: el.value });
+    if (el.id === 'gfxWebGLOn') setGraphics({ webgl: el.checked });
+    else if (el.dataset?.key) setGraphics({ [el.dataset.key]: el.value });
     else if (el.id === 'gfxBloomOn') { view.bloom = el.checked; settings.bloom = el.checked; document.getElementById('btnBloom')?.classList.toggle('active', view.bloom); try { localStorage.setItem(STORE, JSON.stringify(settings)); } catch { /* ignore */ } }
   });
   onSettings(sync);

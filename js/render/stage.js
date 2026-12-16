@@ -209,6 +209,64 @@ export const gradePass = new ShaderPass({
     }`,
 });
 gradePass.enabled = false;
+// Advanced WebGL: one optional output pass for stylised looks. Every effect is a uniform, so the
+// pass costs nothing while off and needs no extra render targets. Edge detection uses a four-tap
+// cross rather than a full Sobel kernel to keep the cost predictable on tablets.
+export const webglPass = new ShaderPass({
+  name: 'AdvancedWebGL',
+  uniforms: {
+    tDiffuse: { value: null },
+    uTexel: { value: new THREE.Vector2(1 / Math.max(1, window.innerWidth), 1 / Math.max(1, window.innerHeight)) },
+    uEdge: { value: 0 },
+    uSplit: { value: 0 },
+    uScan: { value: 0 },
+    uPoster: { value: 0 },
+  },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform vec2 uTexel;
+    uniform float uEdge;
+    uniform float uSplit;
+    uniform float uScan;
+    uniform float uPoster;
+    varying vec2 vUv;
+    float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+    void main() {
+      vec2 uv = vUv;
+      vec2 c = uv - 0.5;
+      vec3 col;
+      if (uSplit > 0.001) {
+        float split = 0.0065 * uSplit;
+        col.r = texture2D(tDiffuse, uv + c * split).r;
+        col.g = texture2D(tDiffuse, uv).g;
+        col.b = texture2D(tDiffuse, uv - c * split).b;
+      } else {
+        col = texture2D(tDiffuse, uv).rgb;
+      }
+      if (uPoster > 0.001) {
+        float levels = mix(24.0, 5.0, clamp(uPoster, 0.0, 1.0));
+        vec3 poster = floor(col * levels + 0.5) / levels;
+        col = mix(col, poster, uPoster * 0.85);
+      }
+      if (uScan > 0.001) {
+        float line = 0.5 + 0.5 * sin(uv.y * 2400.0);
+        col *= 1.0 - uScan * 0.2 * (1.0 - line);
+      }
+      if (uEdge > 0.001) {
+        vec2 px = uTexel * 1.5;
+        float left = luma(texture2D(tDiffuse, uv - vec2(px.x, 0.0)).rgb);
+        float right = luma(texture2D(tDiffuse, uv + vec2(px.x, 0.0)).rgb);
+        float down = luma(texture2D(tDiffuse, uv - vec2(0.0, px.y)).rgb);
+        float up = luma(texture2D(tDiffuse, uv + vec2(0.0, px.y)).rgb);
+        float edge = clamp(length(vec2(right - left, up - down)) * mix(2.0, 8.0, uEdge), 0.0, 1.0);
+        vec3 neon = mix(vec3(0.28, 0.9, 1.0), vec3(1.0, 0.3, 0.82), smoothstep(-0.4, 0.5, c.x + c.y * 0.45));
+        col += neon * edge * uEdge * 1.15;
+      }
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`,
+});
+webglPass.enabled = false;
 composer.addPass(renderPass);
 // Half-float targets overflow to Inf above 65504 and one NaN/Inf texel turns into a black square after
 // MSAA resolve, bloom blur and tone mapping. Scrub the HDR image before anything else touches it.
@@ -227,6 +285,7 @@ composer.addPass(new ShaderPass({
 composer.addPass(bloomPass);
 composer.addPass(outputPass);
 composer.addPass(gradePass);
+composer.addPass(webglPass);
 
 // Model root & user accent lights root
 // Guard the bloom chain: one NaN/Inf or extreme specular pixel would otherwise smear into a full-frame flash.
@@ -484,6 +543,7 @@ export function handleResize() {
   renderer.setSize(w, h);
   composer.setSize(w, h);
   bloomPass.setSize(w, h);
+  webglPass.uniforms.uTexel.value.set(1 / Math.max(1, renderer.domElement.width), 1 / Math.max(1, renderer.domElement.height));
   requestRender();
 }
 
@@ -499,8 +559,14 @@ export function renderFrame(force = false) {
   if (selectionBox.visible) selectionBox.update();
   const animating = moved || controls.autoRotate || !!fly || performance.now() < renderUntil;
   if (force === true || needsRender || animating) {
-    if (view.bloom) composer.render();
-    else renderer.render(scene, camera);
+    const useComposer = view.bloom || webglPass.enabled;
+    if (useComposer) {
+      // Keep the bloom toggle honest when the composer is running only for the WebGL lab.
+      bloomPass.enabled = view.bloom;
+      composer.render();
+    } else {
+      renderer.render(scene, camera);
+    }
     needsRender = false;
   }
 }
