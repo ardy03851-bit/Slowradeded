@@ -53,17 +53,25 @@ test('restoring a snapshot brings back replaced materials', () => {
 
 test('undo restores deep surface edits such as metalness and clearcoat', () => {
   const root = new THREE.Group();
-  const m = new THREE.MeshPhysicalMaterial({ metalness: 0.2, roughness: 0.4, clearcoat: 0 });
+  const m = new THREE.MeshPhysicalMaterial({ metalness: 0.2, roughness: 0.4, clearcoat: 0, thickness: 0.4, dispersion: 0, anisotropy: 0 });
   const a = new THREE.Mesh(new THREE.BoxGeometry(), m);
   root.add(a);
   const h = createHistory(root);
   h.push();
   m.metalness = 1; m.clearcoat = 0.8; m.flatShading = true; m.userData.roughness = 0.05;
+  m.thickness = 2.5; m.dispersion = 1.2; m.anisotropy = 0.6; m.sheenRoughness = 0.3;
+  m.iridescenceIOR = 2; m.specularIntensity = 0.4;
   h.undo();
   assert.equal(m.metalness, 0.2);
   assert.equal(m.clearcoat, 0);
   assert.equal(m.flatShading, false);
   assert.equal(m.userData.roughness, undefined);
+  assert.equal(m.thickness, 0.4);
+  assert.equal(m.dispersion, 0);
+  assert.equal(m.anisotropy, 0);
+  assert.equal(m.sheenRoughness, 1);
+  assert.equal(m.iridescenceIOR, 1.3);
+  assert.equal(m.specularIntensity, 1);
 });
 
 test('undo restores material colours and emissive changes', () => {

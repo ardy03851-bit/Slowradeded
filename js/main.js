@@ -77,6 +77,7 @@ let restoringUI = false;
 const modals = ['ioModal', 'specModal', 'helpModal', 'graphicsModal', 'modelModal', 'deepModal'];
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 let modalReturnFocus = null;
+let sheetPanelState = null;
 
 function setModalState(id, open) {
   const el = $(id);
@@ -90,6 +91,10 @@ function closeModals(restoreFocus = true) {
   const wasOpen = modals.some(id => $(id).classList.contains('open'));
   modals.forEach(id => setModalState(id, false));
   closeShapeMenu();
+  if (sheetPanelState && !document.querySelector('.side-modal.open')) {
+    sheetPanelState.forEach(key => togglePanel(key, true));
+    sheetPanelState = null;
+  }
   if (wasOpen && restoreFocus && modalReturnFocus && document.contains(modalReturnFocus)) {
     modalReturnFocus.focus({ preventScroll: true });
   }
@@ -100,6 +105,14 @@ function openModal(id) {
   const prior = document.activeElement;
   closeModals(false);
   modalReturnFocus = prior && prior !== document.body ? prior : null;
+  const sheet = $(id).classList.contains('side-modal');
+  if (sheet && !sheetPanelState && window.innerWidth <= 1200) {
+    const openPanels = Object.entries(panels).filter(([, p]) => p.el.classList.contains('open')).map(([key]) => key);
+    if (openPanels.length) {
+      openPanels.forEach(key => togglePanel(key, false));
+      sheetPanelState = openPanels;
+    }
+  }
   setModalState(id, true);
   const card = $(id).querySelector('.modal-card');
   if (card) {

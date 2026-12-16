@@ -119,12 +119,13 @@ export function buildGraphicsUI(root) {
   const sliders = SLIDERS.map(([k, label, min, max, step]) => `<div class="range-row"><label for="gfx_${k}">${label}</label><input type="range" id="gfx_${k}" data-key="${k}" min="${min}" max="${max}" step="${step}"><span class="range-val" id="gfxv_${k}"></span></div>`).join('');
   const tones = Object.entries(TONE_MAPS).map(([k, [l]]) => `<button class="mat-btn" data-tone="${k}">${l}</button>`).join('');
   root.innerHTML = `
-    <p class="modal-note">Pick a preset, then fine-tune. Settings are saved on this device. Higher values look better but use more battery.</p>
+    <p class="modal-note">Pick a preset, then fine-tune against the live scene beside this panel. Changes apply immediately and are saved on this device. Higher values look better but use more battery.</p>
     <div class="io-grid" id="gfxPresets">${presetCards}</div>
     <h4 class="gfx-h">Scene</h4><div class="mat-grid gfx-scenes" id="gfxScenes">${sceneChips}</div>
     <h4 class="gfx-h">Rendering</h4>${sliders}
     <h4 class="gfx-h">Tone mapping</h4><div class="mat-grid gfx-tones" id="gfxTones">${tones}</div>
-    <div class="range-row"><label for="gfxBloomOn">Neon bloom</label><input type="checkbox" id="gfxBloomOn"></div>`;
+    <div class="range-row"><label for="gfxBloomOn">Neon bloom</label><input type="checkbox" id="gfxBloomOn"></div>
+    <button class="btn gfx-reset" data-gfx-reset="1">Reset to default</button>`;
   const sync = () => {
     root.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('active', b.dataset.preset === settings.preset));
     root.querySelectorAll('[data-tone]').forEach(b => b.classList.toggle('active', b.dataset.tone === settings.toneMap));
@@ -139,6 +140,7 @@ export function buildGraphicsUI(root) {
   root.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.preset) setGraphics({ preset: t.dataset.preset });
+    else if (t.dataset.gfxReset) setGraphics({ preset: DEFAULT_PRESET });
     else if (t.dataset.tone) setGraphics({ toneMap: t.dataset.tone });
     else if (t.dataset.scene) { applyEnv(t.dataset.scene); sync(); }
   });

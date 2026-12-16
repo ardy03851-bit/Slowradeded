@@ -6,11 +6,11 @@
 // one-tap finish presets, and copy/paste of a finish between parts. Every change goes through the
 // same history as hand edits, so undo covers it.
 import * as THREE from 'three';
-import { getHandle, NodeHandle } from '../engine/scene-graph.js';
+import { getHandle, NodeHandle, modelRoot } from '../engine/scene-graph.js';
 import { NEON_GAIN, clampGlow, normalizeMatType } from '../engine/materials.js';
 import { state, lastSelected, onChange } from '../state.js';
 import { history } from '../scene-ops.js';
-import { requestRender, updateSelectionHelper, fitShadowFrustum } from '../render/stage.js';
+import { requestRender, updateSelectionHelper, fitShadowFrustum, frameObject } from '../render/stage.js';
 import { renderInspector } from './inspector.js';
 import { renderTree } from './tree.js';
 import { showToast } from './toast.js';
@@ -57,6 +57,12 @@ const SLIDERS = [
   { id: 'deepOpacity', key: 'opacity', digits: 2, opacity: true },
   { id: 'deepTransmission', key: 'transmission', digits: 2, physical: true },
   { id: 'deepIOR', key: 'ior', digits: 2, physical: true },
+  { id: 'deepThickness', key: 'thickness', digits: 2, physical: true },
+  { id: 'deepDispersion', key: 'dispersion', digits: 2, physical: true },
+  { id: 'deepAnisotropy', key: 'anisotropy', digits: 2, physical: true },
+  { id: 'deepSheenRough', key: 'sheenRoughness', digits: 2, physical: true },
+  { id: 'deepIridescenceIOR', key: 'iridescenceIOR', digits: 2, physical: true },
+  { id: 'deepSpecular', key: 'specularIntensity', digits: 2, physical: true },
 ];
 
 function supports(def, mat) {
@@ -122,7 +128,7 @@ const PRESETS = {
 const FINISH_KEYS = [
   'metalness', 'roughness', 'clearcoat', 'clearcoatRoughness', 'sheen', 'sheenRoughness',
   'iridescence', 'iridescenceIOR', 'transmission', 'ior', 'reflectivity', 'specularIntensity',
-  'envMapIntensity', 'emissiveIntensity',
+  'envMapIntensity', 'emissiveIntensity', 'thickness', 'dispersion', 'anisotropy',
 ];
 
 let finishClipboard = null;
@@ -167,6 +173,28 @@ function syncMaterialControls(mat) {
     ? 'Coating, iridescence, sheen and refraction all run on this physical material.'
     : 'This material uses the standard shader, so coating, iridescence, sheen and refraction are unavailable.';
   q('deepPhysNote').classList.toggle('deep-note-warn', !!mat && !physical);
+  q('deepAdvancedNote').textContent = physical
+    ? 'These controls run on the physical shader. Thickness and dispersion read most clearly once transmission is above zero.'
+    : 'This standard material cannot render volume, dispersion, anisotropy or the other physical micro-detail controls.';
+  q('deepAdvancedNote').classList.toggle('deep-note-warn', !!mat && !physical);
+}
+
+/* ---------- isolate ---------- */
+
+let isolateState = null;
+
+function topLevelPart(obj) {
+  let node = obj;
+  while (node?.parent && node.parent !== modelRoot) node = node.parent;
+  return node?.parent === modelRoot ? node : null;
+}
+
+function syncIsolateButton() {
+  if (isolateState && ![...isolateState.keys()].some((node) => node.parent === modelRoot)) isolateState = null;
+  const btn = q('deepIsolate');
+  const on = !!isolateState;
+  btn.textContent = on ? 'Show all' : 'Isolate';
+  btn.setAttribute('aria-pressed', String(on));
 }
 
 function syncToggles(obj, mat) {
@@ -185,6 +213,7 @@ export function refreshDeepInspect() {
   q('deepEmpty').hidden = has;
   q('deepControls').hidden = !has;
   q('deepPartName').textContent = has ? (obj.name || obj.userData?.kind || 'Part') : 'No selection';
+  syncIsolateButton();
   if (!has) return;
 
   const mat = firstMaterial(obj);
@@ -291,6 +320,38 @@ export function initDeepInspect() {
   bindNumber('deepSclY', (o, v) => { o.scale.y = Math.max(0.001, v); });
   bindNumber('deepSclZ', (o, v) => { o.scale.z = Math.max(0.001, v); });
 
+  q('deepFrame').addEventListener('click', () => {
+    const obj = lastSelected();
+    if (!obj) return;
+    frameObject(obj);
+    showToast('Framed part');
+  });
+  q('deepIsolate').addEventListener('click', () => {
+    const obj = lastSelected();
+    if (!obj) return;
+    history.push();
+    if (isolateState) {
+      [...isolateState.entries()].forEach(([node, visible]) => {
+        if (node.parent === modelRoot) node.visible = visible;
+      });
+      isolateState = null;
+      showToast('Isolation off');
+    } else {
+      const target = topLevelPart(obj);
+      if (!target) return;
+      const snapshot = new Map();
+      modelRoot.children.forEach((child) => {
+        snapshot.set(child, child.visible);
+        child.visible = child === target;
+      });
+      isolateState = snapshot;
+      showToast('Isolated part');
+    }
+    updateSelectionHelper();
+    fitShadowFrustum();
+    requestRender();
+    refreshDeepInspect();
+  });
   q('deepGround').addEventListener('click', () => {
     const obj = lastSelected();
     if (!obj) return;

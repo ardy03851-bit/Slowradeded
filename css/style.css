@@ -2181,3 +2181,75 @@ html[data-motion="gentle"] .deep-tab { transition: none; }
   .deep-range { grid-template-columns: 92px minmax(0, 1fr) 36px; }
 }
 .deep-note-warn { color: rgba(255, 196, 120, 0.85); }
+
+/* Side sheets: Deep Inspect and Graphics tune beside the live scene. */
+.side-modal {
+  display: block;
+  padding: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.side-modal .modal-card {
+  position: absolute;
+  top: calc(74px + var(--safe-top));
+  right: calc(14px + var(--safe-right));
+  bottom: calc(94px + var(--safe-bottom));
+  left: auto;
+  width: min(580px, 46vw);
+  max-width: none;
+  max-height: none;
+  border-radius: 20px;
+  transform: translateX(26px);
+}
+.side-modal.open .modal-card { transform: translateX(0); }
+.side-modal .modal-card .modal-body { flex: 1; min-height: 0; }
+.side-modal .drawer-group { min-width: 0; }
+.side-modal .deep-part { max-width: 112px; }
+.side-modal .deep-tabs {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.side-modal .deep-tabs::-webkit-scrollbar { display: none; }
+.side-modal .deep-tab { flex: 0 0 auto; padding: 9px 10px 10px; }
+.side-modal .deep-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; }
+.side-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.side-live__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px rgba(106, 208, 192, 0.12);
+}
+@media (max-width: 1100px) {
+  .side-modal .gfx-tones { grid-template-columns: repeat(2, 1fr); }
+  .side-modal .gfx-scenes { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .side-modal .modal-card {
+    top: calc(68px + var(--safe-top));
+    right: calc(8px + var(--safe-right));
+    bottom: calc(84px + var(--safe-bottom));
+    left: calc(8px + var(--safe-left));
+    width: auto;
+  }
+  .side-modal .deep-tab { flex: 1 0 auto; padding: 9px 8px 10px; }
+  .side-modal .deep-grid { grid-template-columns: 1fr; }
+  .side-modal .deep-part { max-width: 88px; }
+  .side-modal .io-grid { grid-template-columns: 1fr; }
+}
+.gfx-reset { width: 100%; margin-top: 14px; justify-content: center; }
+@media (pointer: coarse) {
+  .side-modal .deep-tab { min-height: 44px; }
+  .deep-range input[type="range"] { height: 28px; }
+}

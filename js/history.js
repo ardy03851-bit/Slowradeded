@@ -6,9 +6,9 @@ const LIMIT = 50;
 // Inspect both undo cleanly. Only properties the material actually has are recorded.
 const MAT_SCALARS = [
   'metalness', 'roughness', 'clearcoat', 'clearcoatRoughness', 'sheen', 'sheenRoughness',
-  'iridescence', 'iridescenceIOR', 'transmission', 'ior', 'thickness', 'envMapIntensity',
-  'specularIntensity', 'reflectivity', 'emissiveIntensity', 'opacity', 'wireframe', 'flatShading',
-  'toneMapped', 'transparent', 'depthWrite', 'alphaTest',
+  'iridescence', 'iridescenceIOR', 'transmission', 'ior', 'thickness', 'dispersion', 'anisotropy',
+  'envMapIntensity', 'specularIntensity', 'reflectivity', 'emissiveIntensity', 'opacity', 'wireframe',
+  'flatShading', 'toneMapped', 'transparent', 'depthWrite', 'alphaTest',
 ];
 const MAT_RECOMPILE = ['flatShading', 'side', 'transparent', 'wireframe', 'alphaTest'];
 

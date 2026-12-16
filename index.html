@@ -442,7 +442,7 @@
 </div>
 
 <!-- Deep Inspect -->
-<div class="modal-backdrop" id="deepModal" inert aria-hidden="true">
+<div class="modal-backdrop side-modal" id="deepModal" inert aria-hidden="true">
   <div class="modal-card deep-card glass-strong" role="dialog" aria-modal="true" aria-label="Deep Inspect">
     <div class="drawer-header">
       <div class="drawer-group">
@@ -454,6 +454,7 @@
     <div class="deep-tabs" role="tablist" aria-label="Deep Inspect sections">
       <button class="deep-tab active" id="deepTabForm" data-deep-tab="form" role="tab" aria-selected="true" aria-controls="deepPanelForm" tabindex="0">Form</button>
       <button class="deep-tab" id="deepTabSurface" data-deep-tab="surface" role="tab" aria-selected="false" aria-controls="deepPanelSurface" tabindex="-1">Surface</button>
+      <button class="deep-tab" id="deepTabAdvanced" data-deep-tab="advanced" role="tab" aria-selected="false" aria-controls="deepPanelAdvanced" tabindex="-1">Advanced</button>
       <button class="deep-tab" id="deepTabFinish" data-deep-tab="finish" role="tab" aria-selected="false" aria-controls="deepPanelFinish" tabindex="-1">Finish</button>
     </div>
     <div class="modal-body deep-body">
@@ -493,6 +494,8 @@
             </div>
           </div>
           <div class="deep-actions">
+            <button class="btn" id="deepFrame">Frame part</button>
+            <button class="btn" id="deepIsolate" aria-pressed="false">Isolate</button>
             <button class="btn" id="deepGround">Drop to floor</button>
             <button class="btn" id="deepResetRot">Reset rotation</button>
             <button class="btn" id="deepResetScale">Reset scale</button>
@@ -545,6 +548,26 @@
           <p class="deep-hint deep-note" id="deepPhysNote">Coating, iridescence, sheen and refraction grey out for materials that do not support them.</p>
         </section>
 
+        <section class="deep-panel" id="deepPanelAdvanced" role="tabpanel" aria-labelledby="deepTabAdvanced" data-deep-panel="advanced" hidden>
+          <div class="deep-grid">
+            <div class="deep-block">
+              <h2 class="gfx-h">Volume</h2>
+              <div class="deep-range"><label for="deepThickness">Thickness</label><input type="range" id="deepThickness" min="0" max="5" step="0.05" value="0"><span class="range-val" id="deepThicknessVal">0.00</span></div>
+              <div class="deep-range"><label for="deepDispersion">Dispersion</label><input type="range" id="deepDispersion" min="0" max="5" step="0.05" value="0"><span class="range-val" id="deepDispersionVal">0.00</span></div>
+              <p class="deep-hint">Thickness gives transparent surfaces depth; dispersion splits refraction into colour fringes. Both read most clearly on glass with transmission above zero.</p>
+            </div>
+            <div class="deep-block">
+              <h2 class="gfx-h">Micro detail</h2>
+              <div class="deep-range"><label for="deepAnisotropy">Anisotropy</label><input type="range" id="deepAnisotropy" min="0" max="1" step="0.01" value="0"><span class="range-val" id="deepAnisotropyVal">0.00</span></div>
+              <div class="deep-range"><label for="deepSheenRough">Sheen roughness</label><input type="range" id="deepSheenRough" min="0" max="1" step="0.01" value="0"><span class="range-val" id="deepSheenRoughVal">0.00</span></div>
+              <div class="deep-range"><label for="deepIridescenceIOR">Iridescence IOR</label><input type="range" id="deepIridescenceIOR" min="1" max="2.5" step="0.01" value="1.3"><span class="range-val" id="deepIridescenceIORVal">1.30</span></div>
+              <div class="deep-range"><label for="deepSpecular">Specular</label><input type="range" id="deepSpecular" min="0" max="1" step="0.01" value="1"><span class="range-val" id="deepSpecularVal">1.00</span></div>
+              <p class="deep-hint">Anisotropy stretches highlights along the grain, sheen roughness softens fabric bloom, and specular controls the strength of the dielectric highlight.</p>
+            </div>
+          </div>
+          <p class="deep-hint deep-note" id="deepAdvancedNote">Advanced controls appear on physical materials; standard materials disable the ones they cannot render.</p>
+        </section>
+
         <section class="deep-panel" id="deepPanelFinish" role="tabpanel" aria-labelledby="deepTabFinish" data-deep-panel="finish" hidden>
           <h2 class="gfx-h">Finish presets</h2>
           <p class="deep-hint">One tap reworks the surface into a recognisable finish. The part keeps its colour.</p>
@@ -587,10 +610,13 @@
 </div>
 
 <!-- Graphics -->
-<div class="modal-backdrop" id="graphicsModal" inert aria-hidden="true">
+<div class="modal-backdrop side-modal" id="graphicsModal" inert aria-hidden="true">
   <div class="modal-card glass-strong" role="dialog" aria-modal="true" aria-label="Graphics settings">
     <div class="drawer-header">
-      <span class="drawer-label">Graphics</span>
+      <div class="drawer-group">
+        <span class="drawer-label">Graphics</span>
+        <span class="side-live"><span class="side-live__dot" aria-hidden="true"></span>Live scene</span>
+      </div>
       <button class="btn icon-only" id="btnCloseGraphics" title="Close"><i data-icon="close"></i></button>
     </div>
     <div class="modal-body" id="graphicsBody"></div>
